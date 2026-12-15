@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-改变 B 的命名空间标签再提交 probe。剩余 300m 足够，但新任务不符合队列选择条件，预期挂起。
-
-**排查建议**
-
-核对 kubectl get ns --show-labels。
-
-</details>
-
 Relabel B before submitting probe. Its 300m remaining budget suffices but the namespace fails selection. Expect suspension.
 
 **Troubleshooting**

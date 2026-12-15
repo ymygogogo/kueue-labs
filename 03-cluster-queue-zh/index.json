@@ -1,0 +1,44 @@
+{
+  "title": "03. ClusterQueue 集群配额",
+  "description": "训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "环境准备",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "创建配额池",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "观察配额预留",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "观察任务排队",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      },
+      {
+        "title": "增加配额",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

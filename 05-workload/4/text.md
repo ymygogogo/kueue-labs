@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-写入结束标记让进程正常退出。预期 Job Complete、Workload Finished、预留及使用归零。
-
-**排查建议**
-
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
-
-</details>
-
 Signal a clean exit. Expect Job Complete, Workload Finished and zero reserved and used quota.
 
 **Troubleshooting**

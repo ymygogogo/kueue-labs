@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-QuotaReserved 表示预留，Admitted 表示检查通过。预期二者为 True，Job 解除挂起，记账 200m。
-
-**排查建议**
-
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
-
-</details>
-
 QuotaReserved records reservation. Admitted records clearance. Expect both true, suspension lifted and 200m accounted.
 
 **Troubleshooting**

@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-创建两个同名 LocalQueue。预期 spec.clusterQueue 各指向自己的池。
-
-**排查建议**
-
-核对 Namespace 与映射。
-
-</details>
-
 Create two default queues. Expect each spec.clusterQueue to reference its own pool.
 
 **Troubleshooting**

@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-用 LocalQueue 接入队列。首个任务消耗 300m，预期预留量和准入用量相同。
-
-**排查建议**
-
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
-
-</details>
-
 Connect via LocalQueue. Expect 300m both reserved and admitted for the first job.
 
 **Troubleshooting**

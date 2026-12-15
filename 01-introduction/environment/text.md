@@ -1,19 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-先查看安装计划。**Missing** 表示待创建，**Present** 仅表示对象存在。
-
-选择**一种**安装方式。
-
-- **A · 一键安装** — 安装 Kueue 和本章依赖，完成后直接跳到 C。
-- **B · 手动安装** — 下载清单，核验 SHA-256 并查看各类对象数量。按顺序应用安装清单和本章依赖。
-
-CRD 注册 API，RBAC 授予控制器权限，Deployment 运行控制器，Service 转发 Webhook 请求。
-
-**C · 验证** — 预期控制器可用、Webhook 就绪，已配置的队列为 Active。若 CHECK 失败，运行 `lab inspect webhook` 检查后端，等待状态更新后重试。
-
-</details>
-
 Inspect the plan first. **Missing** means an object needs to be created. **Present** only confirms it exists.
 
 Choose **one** installation path.

@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-剩余 200m，小于 300m。预期第二个 Job 保持 suspend，不能只根据没有 Pod 判断原因。
-
-**排查建议**
-
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
-
-</details>
-
 200m remains, below 300m. Expect a suspended second Job. Missing Pods alone cannot explain why.
 
 **Troubleshooting**

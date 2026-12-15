@@ -1,14 +1,3 @@
-<details>
-<summary>简体中文</summary>
-
-改成 H100。原 Pod 通常继续运行。新任务有配额却没有匹配节点，预期已准入且 Pod Pending。
-
-**排查建议**
-
-等待 FailedScheduling 并核对 selector。
-
-</details>
-
 Relabel H100. Existing Pods normally keep running. Expect the new job to be admitted but Pending because no node matches.
 
 **Troubleshooting**

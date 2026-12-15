@@ -1,13 +1,4 @@
-<details>
-<summary>简体中文</summary>
-
-训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。
-
-准备 tenant-a 和 standard。练习创建配额池及任务。
-
-**实验环境** · 双节点 Kubernetes 集群，使用 CPU 请求模拟 GPU 配额，不提供真实 GPU。
-
-</details>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/03-cluster-queue-zh">中文</a></p>
 
 With a 500m budget, will the second 300m request start on an idle node? Test in 20 minutes.
 

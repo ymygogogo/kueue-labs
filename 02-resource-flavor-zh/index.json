@@ -1,0 +1,49 @@
+{
+  "title": "02. ResourceFlavor 资源分类",
+  "description": "用 20 分钟模拟 A100 与 H100 分池，复现有配额却无法调度的训练任务。",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "环境准备",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "标记工作节点",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "定义资源类型",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "验证节点匹配",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      },
+      {
+        "title": "制造标签错配",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      },
+      {
+        "title": "恢复匹配",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}
