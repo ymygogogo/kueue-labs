@@ -1,8 +1,8 @@
 # Kueue Hands-on Labs
 
-在 Killercoda 双节点 kubeadm 集群中学习 AI 训练任务的排队与准入。每章独立，约 15～25 分钟，使用 CPU requests 模拟算力预算。没有真实 GPU、显存或设备插件。每页默认英文，展开「简体中文」阅读译文。终端统一使用英文。
+在 Killercoda 双节点 kubeadm 集群中学习 AI 训练任务的排队与准入。每章独立，约 15～25 分钟，使用 CPU requests 模拟算力预算。没有真实 GPU、显存或设备插件。每页默认显示英文，展开页首「简体中文」可对照阅读整页译文。Killercoda 会过滤折叠组属性，展开译文时英文仍可见。终端统一使用英文。
 
-Learn Kueue on a two-node Killercoda cluster. Each standalone lesson uses CPU requests to model training quotas. Pages open in English. Select 简体中文 for Chinese instructions. Terminal messages remain in English. Select guided or manual installation in every lesson.
+Learn Kueue on a two-node Killercoda cluster. Each standalone lesson uses CPU requests to model training quotas. Pages open in English. Expand 简体中文 for a translation above the English instructions. Terminal messages remain in English. Select guided or manual installation in every lesson.
 
 [在线课程 · Killercoda](https://killercoda.com/ymygogogo)
 

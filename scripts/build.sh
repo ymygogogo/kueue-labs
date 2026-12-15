@@ -4,15 +4,14 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 code(){ printf '\n```\n'; cat "$1"; printf '```{{exec}}\n'; }
-# Keep both selectors visible on entry. Commands are shared outside the group.
+# Killercoda strips details attributes (including open and name). Keep English visible.
 prose(){
   local section=$1 number=${2:-} locale label
   for locale in zh en; do
     if [[ $locale == en ]]; then
-      printf '<details name="language" open>\n<summary>English</summary>\n\n'
       label='Troubleshooting'
     else
-      printf '<details name="language">\n<summary>简体中文</summary>\n\n'
+      printf '<details>\n<summary>简体中文</summary>\n\n'
       label='排查建议'
     fi
     case $section in
@@ -29,7 +28,7 @@ prose(){
           .[$l] | .body[($n|tonumber)-1], "", ("**"+$heading+"**"), "", .hints[$n]' "$course";;
       finish) jq -r --arg l "$locale" '.[$l].finish' "$course";;
     esac
-    printf '\n</details>\n\n'
+    if [[ $locale == zh ]]; then printf '\n</details>\n\n'; fi
   done
 }
 example(){
