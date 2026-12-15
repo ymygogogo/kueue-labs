@@ -1,0 +1,51 @@
+{
+  "id": "04",
+  "title": "租户队列 | LocalQueue",
+  "deps": [
+    "standard",
+    "cq-a",
+    "cq-b"
+  ],
+  "steps": [
+    "入口 | Routing",
+    "隔离 | Isolation",
+    "错误标签 | Wrong label",
+    "修复 | Repair"
+  ],
+  "zh": {
+    "plan": "准备 standard 和两个集群队列。练习创建租户及入口。",
+    "intro": "两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。",
+    "finish": "LocalQueue 定位资源池，namespaceSelector 筛选可用命名空间。生产用 RBAC 控制谁能改标签、队列和 Job。",
+    "hints": {
+      "1": "核对 Namespace 与映射。",
+      "2": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "3": "核对 kubectl get ns --show-labels。",
+      "4": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
+    },
+    "body": [
+      "创建两个同名 LocalQueue。预期 spec.clusterQueue 各指向自己的池。",
+      "同名 Job 提交到不同命名空间。预期各池准入一个任务。",
+      "改变 B 的命名空间标签再提交 probe。剩余 300m 足够，但新任务不符合队列选择条件，预期挂起。",
+      "恢复租户标签，预期原 probe 获准，不用删除任务。"
+    ]
+  },
+  "en": {
+    "plan": "Prepare standard and two pools. Create tenants and entry points yourself.",
+    "intro": "Both teams want default. Test namespace routing and mislabeling in 20 minutes.",
+    "finish": "LocalQueue routes to a pool. namespaceSelector filters namespaces. Use RBAC to control who can edit labels, queues and Jobs.",
+    "hints": {
+      "1": "Check namespaces and mapping.",
+      "2": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "3": "Check kubectl get ns --show-labels.",
+      "4": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
+    },
+    "body": [
+      "Create two default queues. Expect each spec.clusterQueue to reference its own pool.",
+      "Submit identically named Jobs in separate namespaces. Expect one admission per pool.",
+      "Relabel B before submitting probe. Its 300m remaining budget suffices but the namespace fails selection. Expect suspension.",
+      "Restore the tenant label. Expect the original probe to be admitted without deletion."
+    ]
+  }
+}

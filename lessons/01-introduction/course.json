@@ -1,0 +1,42 @@
+{
+  "id": "01",
+  "title": "入门 | Introduction",
+  "deps": [],
+  "steps": [
+    "组件 | Components",
+    "API 类型 | API discovery",
+    "创建实例 | Create an instance"
+  ],
+  "zh": {
+    "plan": "仅安装 Kueue，练习中创建 standard。",
+    "intro": "训练任务同时提交时，谁来控制准入？用 15 分钟追踪 API 和控制器。建议首次手动安装。",
+    "finish": "Webhook 处理 API 请求，Controller 持续协调资源。生产巡检要分开验证 API、权限与控制器。",
+    "hints": {
+      "1": "查看 lab inspect webhook 和 Pod 事件。",
+      "2": "检查 lab inventory --crds。",
+      "3": "核对名称与 nodeLabels。",
+      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
+    },
+    "body": [
+      "查看镜像、运行身份和后端。ServiceAccount 通过 RBAC 获权，ConfigMap 保存控制策略。预期有可用副本和就绪 Endpoint。",
+      "CRD 扩展 Kubernetes。预期 Flavor 和 ClusterQueue 属于集群，LocalQueue 和 Workload 属于命名空间。找出 resourceGroups。",
+      "创建不限制节点的 standard。预期只新增资源分类。配额由 ClusterQueue 提供，单独创建 Flavor 不会启动 Pod。"
+    ]
+  },
+  "en": {
+    "plan": "Install Kueue only. Create standard later.",
+    "intro": "Who admits concurrent training jobs? Trace the API and controller in 15 minutes. Try manual installation first.",
+    "finish": "Webhooks process requests and controllers reconcile state. Check API access, permissions and controller health separately.",
+    "hints": {
+      "1": "Check lab inspect webhook and Pod events.",
+      "2": "Check lab inventory --crds.",
+      "3": "Check name and nodeLabels.",
+      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
+    },
+    "body": [
+      "Inspect image, identity and backends. RBAC grants access to a service account. A ConfigMap stores controller policy. Expect an available replica and ready endpoint.",
+      "CRDs extend Kubernetes. Expect cluster-scoped flavors and cluster queues, namespaced local queues and workloads. Locate resourceGroups.",
+      "Create unconstrained standard. Expect only a new resource class. ClusterQueue supplies quota. A flavor alone starts no Pods."
+    ]
+  }
+}

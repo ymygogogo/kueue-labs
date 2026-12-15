@@ -1,0 +1,50 @@
+{
+  "id": "03",
+  "title": "集群配额 | ClusterQueue",
+  "deps": [
+    "a",
+    "standard"
+  ],
+  "steps": [
+    "配额池 | Pool",
+    "预留 | Reservation",
+    "排队 | Pending",
+    "扩容 | Expand"
+  ],
+  "zh": {
+    "plan": "准备 tenant-a 和 standard。练习创建配额池及任务。",
+    "intro": "训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。",
+    "finish": "配额按请求量记账。提高 nominalQuota 放宽租户预算，节点容量仍需单独规划。",
+    "hints": {
+      "1": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "2": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "3": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "4": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
+    },
+    "body": [
+      "resourceGroups 将 cpu 关联到 standard。namespaceSelector 限制租户。预期 Active=True，nominalQuota 为 500m。",
+      "用 LocalQueue 接入队列。首个任务消耗 300m，预期预留量和准入用量相同。",
+      "剩余 200m，小于 300m。预期第二个 Job 保持 suspend，不能只根据没有 Pod 判断原因。",
+      "更新同一对象到 800m。预期无需重提 Job，两个任务合计使用 600m。"
+    ]
+  },
+  "en": {
+    "plan": "Prepare tenant-a and standard. Create the quota pool and jobs yourself.",
+    "intro": "With a 500m budget, will the second 300m request start on an idle node? Test in 20 minutes.",
+    "finish": "Quota accounts for requests. Raising nominalQuota increases budget. Plan physical capacity separately.",
+    "hints": {
+      "1": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "2": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "3": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "4": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
+    },
+    "body": [
+      "resourceGroups maps CPU to standard. namespaceSelector restricts tenants. Expect Active=True and 500m nominal quota.",
+      "Connect via LocalQueue. Expect 300m both reserved and admitted for the first job.",
+      "200m remains, below 300m. Expect a suspended second Job. Missing Pods alone cannot explain why.",
+      "Update the same object to 800m. Expect 600m in use without resubmission."
+    ]
+  }
+}

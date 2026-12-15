@@ -1,0 +1,69 @@
+name: Labs
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/release.sh && make test
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --max-retries 2 README.md 'dist/**/*.md'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scenarios
+          path: dist/
+  kind:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: ['01','02','03','04','05']
+        mode: [manual, auto]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: scenarios
+          path: dist/
+      - run: bash tests/integration.sh
+        env:
+          LAB: ${{ matrix.lab }}
+          MODE: ${{ matrix.mode }}
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: kind
+    runs-on: ubuntu-24.04
+    concurrency: killercoda-publish
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: scenarios
+          path: dist/
+      - name: Publish tested scenarios
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/killercoda; then
+            git fetch origin refs/heads/killercoda
+            parent=(-p FETCH_HEAD)
+          fi
+          git add -f dist
+          tree=$(git write-tree --prefix=dist/)
+          sha=$(git commit-tree "$tree" "${parent[@]}" -m "Publish $GITHUB_SHA")
+          git push origin "$sha:refs/heads/killercoda"

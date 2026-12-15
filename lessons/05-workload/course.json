@@ -1,0 +1,52 @@
+{
+  "id": "05",
+  "title": "任务生命周期 | Job & Workload",
+  "deps": [
+    "a",
+    "standard",
+    "cq-a",
+    "lq-a"
+  ],
+  "steps": [
+    "提交 | Submit",
+    "准入 | Admission",
+    "运行 | Execution",
+    "释放 | Release"
+  ],
+  "zh": {
+    "plan": "准备 tenant-a、standard、500m 配额和 default。练习提交 training。",
+    "intro": "用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。",
+    "finish": "排障顺序为队列标签、Workload Conditions、Job suspend、Pod Events。完成后核对配额回收，避免把准入延迟当作镜像拉取失败。",
+    "hints": {
+      "1": "核对队列标签和 UID。",
+      "2": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "3": "检查 kubectl -n tenant-a describe pods。",
+      "4": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
+      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
+    },
+    "body": [
+      "队列标签选择 default。显式 suspend 避免提前运行。预期 Workload 的 ownerReferences UID 等于 Job UID。",
+      "QuotaReserved 表示预留，Admitted 表示检查通过。预期二者为 True，Job 解除挂起，记账 200m。",
+      "Job 控制器创建 Pod，调度器选节点。预期 Running，日志 Training。容器等待结束信号，便于慢慢观察。",
+      "写入结束标记让进程正常退出。预期 Job Complete、Workload Finished、预留及使用归零。"
+    ]
+  },
+  "en": {
+    "plan": "Prepare tenant-a, standard, 500m and default. Submit training yourself.",
+    "intro": "Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.",
+    "finish": "Check queue labels, Workload conditions, Job suspension and Pod events in order. Confirm release and distinguish admission delay from image pull failure.",
+    "hints": {
+      "1": "Check queue label and UID.",
+      "2": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "3": "Inspect kubectl -n tenant-a describe pods.",
+      "4": "Inspect conditions and flavorsUsage with lab inspect queues.",
+      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
+    },
+    "body": [
+      "The queue label selects default. Explicit suspension prevents early execution. Expect the Job UID in Workload ownerReferences.",
+      "QuotaReserved records reservation. Admitted records clearance. Expect both true, suspension lifted and 200m accounted.",
+      "The Job controller creates a Pod and the scheduler binds it. Expect Running and a Training log. The container waits for your completion signal.",
+      "Signal a clean exit. Expect Job Complete, Workload Finished and zero reserved and used quota."
+    ]
+  }
+}

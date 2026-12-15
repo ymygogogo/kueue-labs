@@ -1,0 +1,15 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: tenant-a-cq
+spec:
+  namespaceSelector:
+    matchLabels:
+      labs.kueue.dev/tenant: tenant-a
+  resourceGroups:
+    - coveredResources: [cpu]
+      flavors:
+        - name: standard
+          resources:
+            - name: cpu
+              nominalQuota: 800m
