@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 先查看安装计划。**Missing** 表示待创建，**Present** 仅表示对象存在。
@@ -14,9 +14,6 @@ CRD 注册 API，RBAC 授予控制器权限，Deployment 运行控制器，Servi
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Inspect the plan first. **Missing** means an object needs to be created. **Present** only confirms it exists.
 
 Choose **one** installation path.
@@ -27,9 +24,6 @@ Choose **one** installation path.
 CRDs register APIs. RBAC grants the controller access. The Deployment runs the controller and a Service routes webhook requests.
 
 **C · Verify** — Expect an available controller, a ready webhook and active queues where configured. If CHECK fails, inspect the endpoints with `lab inspect webhook` and retry after reconciliation.
-
-</details>
-
 `lab plan --full`{{exec}}
 
 ## A · Guided install

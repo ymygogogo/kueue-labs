@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。
@@ -9,14 +9,8 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Both teams want default. Test namespace routing and mislabeling in 20 minutes.
 
 Prepare standard and two pools. Create tenants and entry points yourself.
 
 **Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
-
-</details>
-

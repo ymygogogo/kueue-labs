@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 nodeLabels 定义要注入的选择条件。预期 gpu-a100 指向 a100。
@@ -9,17 +9,11 @@ nodeLabels 定义要注入的选择条件。预期 gpu-a100 指向 a100。
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 nodeLabels defines the selector to inject. Expect gpu-a100 to reference a100.
 
 **Troubleshooting**
 
 Check label spelling.
-
-</details>
-
 
 **gpu**
 

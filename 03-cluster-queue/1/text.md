@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 resourceGroups 将 CPU 和内存关联到 standard。每个任务还需 16Mi 内存，128Mi 池让 CPU 成为本实验瓶颈。namespaceSelector 限制租户。预期 Active=True，nominalQuota 为 500m。
@@ -9,17 +9,11 @@ resourceGroups 将 CPU 和内存关联到 standard。每个任务还需 16Mi 内
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 resourceGroups maps CPU and memory to standard. With 16Mi per Job, the 128Mi budget keeps CPU as the bottleneck. namespaceSelector restricts tenants. Expect Active=True and 500m nominal quota.
 
 **Troubleshooting**
 
 Inspect conditions and flavorsUsage with lab inspect queues.
-
-</details>
-
 
 **cq-a**
 

@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 队列标签选择 default。显式 suspend 避免提前运行。预期 Workload 的 ownerReferences UID 等于 Job UID。
@@ -9,17 +9,11 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 The queue label selects default. Explicit suspension prevents early execution. Expect the Job UID in Workload ownerReferences.
 
 **Troubleshooting**
 
 Check queue label and UID.
-
-</details>
-
 
 **training**
 

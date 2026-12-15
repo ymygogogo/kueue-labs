@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 为 gpu-a100 配置 500m 配额，default 指向该池。提交 200m，预期 Pod 在 Worker 运行。
@@ -9,17 +9,11 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Route default to a 500m gpu-a100 pool. Submit 200m and expect a running Pod on the worker.
 
 **Troubleshooting**
 
 Inspect Pod events.
-
-</details>
-
 
 **cq-gpu**
 

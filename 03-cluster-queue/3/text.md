@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 剩余 200m，小于 300m。预期第二个 Job 保持 suspend，不能只根据没有 Pod 判断原因。
@@ -9,17 +9,11 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 200m remains, below 300m. Expect a suspended second Job. Missing Pods alone cannot explain why.
 
 **Troubleshooting**
 
 Inspect conditions and flavorsUsage with lab inspect queues.
-
-</details>
-
 
 **second**
 

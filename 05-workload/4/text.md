@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 写入结束标记让进程正常退出。预期 Job Complete、Workload Finished、预留及使用归零。
@@ -9,17 +9,11 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Signal a clean exit. Expect Job Complete, Workload Finished and zero reserved and used quota.
 
 **Troubleshooting**
 
 Inspect conditions and flavorsUsage with lab inspect queues.
-
-</details>
-
 
 ```
 kubectl -n tenant-a exec job/training -- touch /tmp/done

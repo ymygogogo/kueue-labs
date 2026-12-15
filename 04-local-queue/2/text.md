@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 同名 Job 提交到不同命名空间。预期各池准入一个任务。
@@ -9,17 +9,11 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Submit identically named Jobs in separate namespaces. Expect one admission per pool.
 
 **Troubleshooting**
 
 Inspect conditions and flavorsUsage with lab inspect queues.
-
-</details>
-
 
 **training**
 

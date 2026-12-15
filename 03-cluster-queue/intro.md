@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。
@@ -9,14 +9,8 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 With a 500m budget, will the second 300m request start on an idle node? Test in 20 minutes.
 
 Prepare tenant-a and standard. Create the quota pool and jobs yourself.
 
 **Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
-
-</details>
-

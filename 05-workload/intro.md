@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。
@@ -9,14 +9,8 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.
 
 Prepare tenant-a, standard, 500m and default. Submit training yourself.
 
 **Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
-
-</details>
-

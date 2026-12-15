@@ -1,4 +1,4 @@
-<details name="language">
+<details>
 <summary>简体中文</summary>
 
 创建两个同名 LocalQueue。预期 spec.clusterQueue 各指向自己的池。
@@ -9,17 +9,11 @@
 
 </details>
 
-<details name="language" open>
-<summary>English</summary>
-
 Create two default queues. Expect each spec.clusterQueue to reference its own pool.
 
 **Troubleshooting**
 
 Check namespaces and mapping.
-
-</details>
-
 
 **a**
 
