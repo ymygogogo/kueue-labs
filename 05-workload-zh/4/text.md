@@ -1,14 +1,14 @@
-写入结束标记让进程正常退出。预期 Job Complete、Workload Finished、预留及使用归零。
+工具只给受管虚拟节点上归属该 Job 的运行中 Pod 加标签。预期 Pod Succeeded、Job Complete、Workload Finished，预留和准入用量均归零。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+若未完成，检查 pod-complete Stage 和 Job 事件。
 
 ```
-kubectl -n tenant-a exec job/training -- touch /tmp/done
-kubectl -n tenant-a wait --for=condition=complete job/training --timeout=90s
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+lab job complete train -n tenant-a
+kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
+lab jobs
+lab status
 ```{{exec}}
 
 `lab check 4`{{exec}}

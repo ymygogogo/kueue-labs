@@ -1,39 +1,50 @@
-Relabel H100. Existing Pods normally keep running. Expect the new job to be admitted but Pending because no node matches.
+The A100 pool has 14 cards left. A single request for 9 fits its quota and becomes Admitted. No individual node has 9 GPUs. Expect Pending and an Insufficient nvidia.com/gpu event. Compare 13 GPUs of queue usage with 4 bound GPUs.
 
 **Troubleshooting**
 
-Wait for FailedScheduling and inspect the selector.
+Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first.
 
-**probe**
+**nine**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: nine
   namespace: tenant-a
-  name: probe
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+        nvidia.com/gpu.product: NVIDIA-A100
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 200m, memory: 16Mi}
-            limits: {cpu: 200m, memory: 32Mi}
+            requests: {cpu: "18", memory: 144Gi, nvidia.com/gpu: "9"}
+            limits: {cpu: "18", memory: 144Gi, nvidia.com/gpu: "9"}
 ```
 
 ```
-worker=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o name)
-kubectl label "$worker" labs.kueue.dev/accelerator=h100 --overwrite
-kubectl apply -f /opt/kueue-labs/resources/probe.yaml
-kubectl -n tenant-a get workloads.kueue.x-k8s.io,pods
-kubectl -n tenant-a describe pods -l job-name=probe
+kubectl apply -f /opt/kueue-labs/resources/nine.yaml
+kubectl get workloads -n tenant-a
+kubectl describe pods -n tenant-a -l job-name=nine
+lab status
 ```{{exec}}
 
 `lab check 4`{{exec}}

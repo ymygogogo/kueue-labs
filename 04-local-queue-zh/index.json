@@ -1,6 +1,6 @@
 {
-  "title": "04. LocalQueue 租户队列",
-  "description": "两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。",
+  "title": "04. 本地队列 LocalQueue",
+  "description": "用 20 分钟给两个团队提供同名提交入口，定位租户路由故障。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,22 +17,22 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "配置队列映射",
+        "title": "创建两个入口",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "验证租户隔离",
+        "title": "比较落点",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "模拟标签错误",
+        "title": "模拟租户标签错误",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "恢复租户标签",
+        "title": "恢复路由",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       }

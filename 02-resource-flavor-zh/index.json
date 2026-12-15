@@ -1,6 +1,6 @@
 {
-  "title": "02. ResourceFlavor 资源分类",
-  "description": "用 20 分钟模拟 A100 与 H100 分池，复现有配额却无法调度的训练任务。",
+  "title": "02. 资源类型 ResourceFlavor",
+  "description": "用 20 分钟对照两种 GPU 型号，定位一个获得准入却无法运行的任务。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,29 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "标记工作节点",
+        "title": "对照节点池",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "定义资源类型",
+        "title": "描述型号约束",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "验证节点匹配",
+        "title": "按型号分流",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "制造标签错配",
+        "title": "定位单机容量不足",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "恢复匹配",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
       }
     ],
     "finish": {

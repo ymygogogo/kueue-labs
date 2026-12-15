@@ -1,61 +1,84 @@
-同名 Job 提交到不同命名空间。预期各池准入一个任务。
+两个 Job 都没有指定型号，各申请 8 卡。选中的 Flavor 注入产品选择器。预期 A 落到 A100，B 落到 H100，独立计量。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+对照 Workload 准入结果和 Pod 所在节点。
 
-**training**
+**train**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: train
   namespace: tenant-a
-  name: training
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 200m, memory: 16Mi}
-            limits: {cpu: 200m, memory: 32Mi}
+            requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
+            limits: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
 ```
 
-**team-b**
+**train-b**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: train-b
   namespace: tenant-b
-  name: training
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 200m, memory: 16Mi}
-            limits: {cpu: 200m, memory: 32Mi}
+            requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
+            limits: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/training.yaml
-kubectl apply -f /opt/kueue-labs/resources/team-b.yaml
-kubectl get workloads.kueue.x-k8s.io -A -o wide
+kubectl apply -f /opt/kueue-labs/resources/train.yaml
+kubectl apply -f /opt/kueue-labs/resources/train-b.yaml
+lab jobs
+lab gpu
 ```{{exec}}
 
 `lab check 2`{{exec}}

@@ -1,7 +1,7 @@
 <p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/05-workload-zh">中文</a></p>
 
-Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.
+Trace one training request from submission through quota release in 15 minutes.
 
-Prepare tenant-a, standard, 500m and default. Submit training yourself.
+Prepare tenant-a, gpu-a100, an 8-GPU pool and its default queue.
 
-**Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
+**Lab** · Two real nodes run Kubernetes, KWOK and Kueue. Eight virtual nodes advertise 64 simulated GPUs. Pods on them run no containers.

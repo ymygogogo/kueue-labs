@@ -1,37 +1,48 @@
-The queue label selects default. Explicit suspension prevents early execution. Expect the Job UID in Workload ownerReferences.
+Submit a suspended Job with the queue label. Kueue creates a Workload whose ownerReferences UID equals the Job UID. Admission can happen before the first read.
 
 **Troubleshooting**
 
-Check queue label and UID.
+Repeat the get commands if the Workload is still being created.
 
-**training**
+**train**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: train
   namespace: tenant-a
-  name: training
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 200m, memory: 16Mi}
-            limits: {cpu: 200m, memory: 32Mi}
+            requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
+            limits: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/training.yaml
-kubectl -n tenant-a get job training -o jsonpath="{.metadata.uid}"
-kubectl -n tenant-a get workloads.kueue.x-k8s.io -o yaml
+kubectl apply -f /opt/kueue-labs/resources/train.yaml
+kubectl get job train -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
+kubectl get workloads -n tenant-a -o json | jq '.items[].metadata.ownerReferences'
 ```{{exec}}
 
 `lab check 1`{{exec}}

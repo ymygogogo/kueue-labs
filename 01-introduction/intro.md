@@ -2,6 +2,6 @@
 
 When several training jobs arrive together, which ones can start? In 15 minutes, trace how Kueue handles a request, from the API to the controller.
 
-Install Kueue only. Create standard later.
+Install KWOK and Kueue, then define an A100 flavor in the exercise.
 
-**Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
+**Lab** · Two real nodes run Kubernetes, KWOK and Kueue. Eight virtual nodes advertise 64 simulated GPUs. Pods on them run no containers.

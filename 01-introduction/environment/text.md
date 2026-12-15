@@ -2,8 +2,8 @@ Inspect the plan first. **Missing** means an object needs to be created. **Prese
 
 Choose **one** installation path.
 
-- **A · Guided** — Install Kueue and the prerequisites, then skip to C.
-- **B · Manual** — Download the release, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
+- **A · Guided** — Install KWOK, the virtual nodes, Kueue and the prerequisites, then skip to C.
+- **B · Manual** — Install KWOK and its Stages, then create the nodes. Download Kueue, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
 
 CRDs register APIs. RBAC grants the controller access. The Deployment runs the controller and a Service routes webhook requests.
 
@@ -18,6 +18,19 @@ CRDs register APIs. RBAC grants the controller access. The Deployment runs the c
 
 ```
 cd /opt/kueue-labs || exit 1
+lab prepare &&
+kubectl apply --server-side -f controller.yaml &&
+kubectl wait crd/stages.kwok.x-k8s.io --for=condition=Established --timeout=60s &&
+lab check kwok &&
+kubectl apply -f stages.yaml &&
+lab check stages &&
+kubectl apply -f nodes/ &&
+lab check nodes &&
+lab gpu
+```{{exec}}
+
+```
+cd /opt/kueue-labs || exit 1
 curl -fL --retry 2 --max-time 45 "https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.1/manifests.yaml" -o manual.yaml &&
 lab verify-manifest /opt/kueue-labs/manual.yaml &&
 grep '^kind:' manual.yaml | sort | uniq -c &&
@@ -27,8 +40,8 @@ mv manual.yaml manifests.yaml
 ```
 cd /opt/kueue-labs || exit 1
 lab compatible &&
-lab verify-manifest /opt/kueue-labs/manifests.yaml &&
-kubectl apply --server-side -f manifests.yaml &&
+lab prepare-kueue &&
+kubectl apply --server-side -f kueue.yaml &&
 kubectl wait -n kueue-system --for=condition=Available deployment/kueue-controller-manager --timeout=300s
 kubectl -n kueue-system get pods,svc,endpointslices
 kubectl get crd | grep kueue

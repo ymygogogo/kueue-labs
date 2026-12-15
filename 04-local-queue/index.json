@@ -1,6 +1,6 @@
 {
   "title": "04. LocalQueue",
-  "description": "Both teams want default. Test namespace routing and mislabeling in 20 minutes.",
+  "description": "In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,22 +17,22 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Routing",
+        "title": "Create two entry points",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Isolation",
+        "title": "Compare the placements",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Wrong label",
+        "title": "Break tenant membership",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Repair",
+        "title": "Restore routing",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       }

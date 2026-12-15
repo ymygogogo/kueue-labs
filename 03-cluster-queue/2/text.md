@@ -1,8 +1,8 @@
-Connect via LocalQueue. Expect 300m both reserved and admitted for the first job.
+The default LocalQueue routes six to tenant-a-cq. Expect 6 in both flavorsReservation and flavorsUsage after admission. The queue has 2 cards left.
 
 **Troubleshooting**
 
-Inspect conditions and flavorsUsage with lab inspect queues.
+Inspect lab queues and check the namespace label.
 
 **lq-a**
 
@@ -16,35 +16,46 @@ spec:
   clusterQueue: tenant-a-cq
 ```
 
-**first**
+**six**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: six
   namespace: tenant-a
-  name: first
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 300m, memory: 16Mi}
-            limits: {cpu: 300m, memory: 32Mi}
+            requests: {cpu: "12", memory: 96Gi, nvidia.com/gpu: "6"}
+            limits: {cpu: "12", memory: 96Gi, nvidia.com/gpu: "6"}
 ```
 
 ```
 kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/first.yaml
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/six.yaml
+lab jobs
+lab status
 ```{{exec}}
 
 `lab check 2`{{exec}}

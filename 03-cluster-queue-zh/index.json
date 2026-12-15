@@ -1,6 +1,6 @@
 {
-  "title": "03. ClusterQueue 集群配额",
-  "description": "训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。",
+  "title": "03. 集群队列 ClusterQueue",
+  "description": "用 20 分钟在集群仍有空闲卡时控制团队算力预算。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,24 +17,29 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "创建配额池",
+        "title": "设置八卡预算",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "观察配额预留",
+        "title": "预留六卡",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "观察任务排队",
+        "title": "再申请四卡",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "增加配额",
+        "title": "扩容配额",
         "text": "4/text.md",
         "verify": "4/verify.sh"
+      },
+      {
+        "title": "释放六卡",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
       }
     ],
     "finish": {

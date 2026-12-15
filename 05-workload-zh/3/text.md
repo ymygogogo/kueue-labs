@@ -1,15 +1,12 @@
-Job 控制器创建 Pod，调度器选节点。预期 Running，日志 Training。容器等待结束信号，便于慢慢观察。
+调度器选中一台 A100 节点。action 标签为 hold 时，KWOK 维持 Running。这里没有实际训练进程或容器日志。
 
 **排查建议**
 
-检查 kubectl -n tenant-a describe pods。
+查看 PodScheduled，用 lab nodes 对照实际绑定节点。
 
 ```
-kubectl -n tenant-a wait --for=create pod -l batch.kubernetes.io/job-name=training --timeout=60s
-kubectl -n tenant-a wait --for=condition=Ready pod -l batch.kubernetes.io/job-name=training --timeout=120s
-kubectl -n tenant-a get pods -o wide
-kubectl -n tenant-a logs job/training
-kubectl -n tenant-a get events --sort-by=.metadata.creationTimestamp
+kubectl describe pods -n tenant-a -l job-name=train
+lab gpu
 ```{{exec}}
 
 `lab check 3`{{exec}}

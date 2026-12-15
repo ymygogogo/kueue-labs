@@ -1,13 +1,12 @@
-唯一 Worker 模拟 A100。预期只有一个 a100 标签。
+产品标签区分两种池。每种型号共 32 卡，单机上限 8 卡。调度器根据可分配量和已有请求判断余量。
 
 **排查建议**
 
-检查节点角色。
+用 kubectl describe node gpu-h100-01 检查单机可分配量。
 
 ```
-worker=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o name)
-kubectl label "$worker" labs.kueue.dev/accelerator=a100 --overwrite
-kubectl get nodes -L labs.kueue.dev/accelerator
+lab nodes
+lab gpu
 ```{{exec}}
 
 `lab check 1`{{exec}}

@@ -1,10 +1,10 @@
-resourceGroups maps CPU and memory to standard. With 16Mi per Job, the 128Mi budget keeps CPU as the bottleneck. namespaceSelector restricts tenants. Expect Active=True and 500m nominal quota.
+The namespaceSelector matches tenant-a. The resource group accounts for CPU, memory and GPUs under one flavor. Expect Active with nominalQuota 8 for GPUs.
 
 **Troubleshooting**
 
-Inspect conditions and flavorsUsage with lab inspect queues.
+Inspect Active conditions and check the flavor name.
 
-**cq-a**
+**pool**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -16,18 +16,20 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
-        - name: standard
+        - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 500m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "8"
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/cq-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/pool.yaml
 kubectl describe clusterqueue tenant-a-cq
 ```{{exec}}
 

@@ -1,6 +1,6 @@
 {
   "title": "02. ResourceFlavor",
-  "description": "Model A100 and H100 pools and reproduce a scheduling failure despite quota in 20 minutes.",
+  "description": "Compare two GPU models and diagnose a job that was admitted but cannot run in this 20-minute lab.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,29 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Worker",
+        "title": "Compare node pools",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Flavor",
+        "title": "Describe the models",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Match",
+        "title": "Route two jobs",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Mismatch",
+        "title": "Diagnose an oversized Pod",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "Recover",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
       }
     ],
     "finish": {

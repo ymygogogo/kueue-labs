@@ -1,10 +1,10 @@
-为 gpu-a100 配置 500m 配额，default 指向该池。提交 200m，预期 Pod 在 Worker 运行。
+每种 Flavor 获得 16 卡配额。两个 Job 各申请两卡，用选择器指定产品。预期 podSetAssignments 分别为 gpu-a100 和 gpu-h100，Pod 各自绑定到对应型号。
 
 **排查建议**
 
-查看 Pod 事件。
+检查 LocalQueue，对照 Pod 容忍条件与节点污点。
 
-**cq-gpu**
+**dual**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -16,14 +16,24 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
         - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 500m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "16"
+        - name: gpu-h100
+          resources:
+            - name: cpu
+              nominalQuota: "128"
+            - name: memory
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "16"
 ```
 
 **lq-a**
@@ -38,35 +48,86 @@ spec:
   clusterQueue: tenant-a-cq
 ```
 
-**training**
+**on-a**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: on-a
   namespace: tenant-a
-  name: training
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+        nvidia.com/gpu.product: NVIDIA-A100
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 200m, memory: 16Mi}
-            limits: {cpu: 200m, memory: 32Mi}
+            requests: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "2"}
+            limits: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "2"}
+```
+
+**on-h**
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: on-h
+  namespace: tenant-a
+  labels:
+    kueue.x-k8s.io/queue-name: default
+spec:
+  suspend: true
+  template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+        nvidia.com/gpu.product: NVIDIA-H100
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
+      containers:
+        - name: train
+          image: busybox:1.37.0
+          command: ["sleep", "3600"]
+          resources:
+            requests: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "2"}
+            limits: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "2"}
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/cq-gpu.yaml
+kubectl apply -f /opt/kueue-labs/resources/dual.yaml
 kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/training.yaml
-kubectl -n tenant-a get workloads.kueue.x-k8s.io,pods -o wide
+kubectl apply -f /opt/kueue-labs/resources/on-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/on-h.yaml
+kubectl get workloads -n tenant-a -o yaml
+lab jobs
+lab gpu
 ```{{exec}}
 
 `lab check 3`{{exec}}

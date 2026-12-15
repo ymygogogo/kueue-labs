@@ -1,38 +1,48 @@
-剩余 200m，小于 300m。预期第二个 Job 保持 suspend，不能只根据没有 Pod 判断原因。
+4 卡超过剩余 2 卡。预期 WaitingForQuota，four 保持暂停且没有 Pod。增加空闲节点不会改变队列预算。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+若已经出现 Pod，核对当前配额及 six 是否还占有预留。
 
-**second**
+**four**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: four
   namespace: tenant-a
-  name: second
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 300m, memory: 16Mi}
-            limits: {cpu: 300m, memory: 32Mi}
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "4"}
+            limits: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "4"}
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/second.yaml
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
-kubectl -n tenant-a describe workloads.kueue.x-k8s.io
+kubectl apply -f /opt/kueue-labs/resources/four.yaml
+kubectl describe workloads -n tenant-a
+lab gpu
 ```{{exec}}
 
 `lab check 3`{{exec}}

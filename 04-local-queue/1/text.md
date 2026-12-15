@@ -1,8 +1,8 @@
-Create two default queues. Expect each spec.clusterQueue to reference its own pool.
+A LocalQueue is namespaced. Both teams use default, each pointing to its own ClusterQueue. Expect two active entries.
 
 **Troubleshooting**
 
-Check namespaces and mapping.
+Check clusterQueue names and tenant labels.
 
 **a**
 
@@ -55,7 +55,7 @@ kubectl apply -f /opt/kueue-labs/resources/a.yaml
 kubectl apply -f /opt/kueue-labs/resources/b.yaml
 kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
 kubectl apply -f /opt/kueue-labs/resources/lq-b.yaml
-kubectl get localqueues -A
+lab queues
 ```{{exec}}
 
 `lab check 1`{{exec}}

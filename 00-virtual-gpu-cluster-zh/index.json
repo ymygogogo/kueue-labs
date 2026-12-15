@@ -1,0 +1,54 @@
+{
+  "title": "00. 搭建虚拟 GPU 集群",
+  "description": "两台机器如何验证 64 卡平台的调度策略？用 25 分钟观察真实的调度决策和模拟的 Pod 状态变化。",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "环境准备",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "读懂节点分布",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "占满一台机器",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "再申请一张卡",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      },
+      {
+        "title": "观察调度重试",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      },
+      {
+        "title": "引入队列配额",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
+      },
+      {
+        "title": "归还八张卡",
+        "text": "6/text.md",
+        "verify": "6/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

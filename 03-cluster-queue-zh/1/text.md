@@ -1,10 +1,10 @@
-resourceGroups 将 CPU 和内存关联到 standard。每个任务还需 16Mi 内存，128Mi 池让 CPU 成为本实验瓶颈。namespaceSelector 限制租户。预期 Active=True，nominalQuota 为 500m。
+namespaceSelector 匹配 tenant-a。资源组在同一 Flavor 下核算 CPU、内存与 GPU。预期 Active，GPU nominalQuota 为 8。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+查看 Active 条件和 Flavor 名称。
 
-**cq-a**
+**pool**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -16,18 +16,20 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
-        - name: standard
+        - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 500m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "8"
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/cq-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/pool.yaml
 kubectl describe clusterqueue tenant-a-cq
 ```{{exec}}
 

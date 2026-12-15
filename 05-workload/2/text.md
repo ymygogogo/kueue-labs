@@ -1,13 +1,13 @@
-QuotaReserved records reservation. Admitted records clearance. Expect both true, suspension lifted and 200m accounted.
+Expect QuotaReserved and Admitted to be True, gpu-a100 assigned and suspend false. The 8 GPUs count against tenant-a-cq even before binding.
 
 **Troubleshooting**
 
-Inspect conditions and flavorsUsage with lab inspect queues.
+Check queue labels and admission conditions with lab inspect queues.
 
 ```
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
-kubectl -n tenant-a describe workloads.kueue.x-k8s.io
+kubectl describe workloads -n tenant-a
+kubectl get job train -n tenant-a -o yaml
+lab status
 ```{{exec}}
 
 `lab check 2`{{exec}}

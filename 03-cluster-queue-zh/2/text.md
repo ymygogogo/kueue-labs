@@ -1,8 +1,8 @@
-用 LocalQueue 接入队列。首个任务消耗 300m，预期预留量和准入用量相同。
+default LocalQueue 将 six 路由到 tenant-a-cq。准入后 flavorsReservation 和 flavorsUsage 都应记录 6 卡，剩余 2 卡。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+用 lab queues 检查绑定并核对命名空间标签。
 
 **lq-a**
 
@@ -16,35 +16,46 @@ spec:
   clusterQueue: tenant-a-cq
 ```
 
-**first**
+**six**
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
+  name: six
   namespace: tenant-a
-  name: first
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
   suspend: true
   template:
+    metadata:
+      labels:
+        labs.kueue.dev/simulation: gpu-job
+        labs.kueue.dev/action: hold
     spec:
       restartPolicy: Never
+      nodeSelector:
+        labs.kueue.dev/node-type: virtual-gpu
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Equal
+          value: fake
+          effect: NoSchedule
       containers:
         - name: train
           image: busybox:1.37.0
-          command: ["sh", "-c", "echo Training; until test -e /tmp/done; do sleep 1; done; echo Complete"]
+          command: ["sleep", "3600"]
           resources:
-            requests: {cpu: 300m, memory: 16Mi}
-            limits: {cpu: 300m, memory: 32Mi}
+            requests: {cpu: "12", memory: 96Gi, nvidia.com/gpu: "6"}
+            limits: {cpu: "12", memory: 96Gi, nvidia.com/gpu: "6"}
 ```
 
 ```
 kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/first.yaml
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/six.yaml
+lab jobs
+lab status
 ```{{exec}}
 
 `lab check 2`{{exec}}

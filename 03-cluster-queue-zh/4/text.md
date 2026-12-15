@@ -1,10 +1,10 @@
-更新同一对象到 800m。预期无需重提 Job，两个任务合计使用 600m。
+只把 GPU nominalQuota 提到 16。Kueue 自动重试 four，预期两个 Pod 都在运行，合计占用 10 卡。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+先检查 generation 和条件，无需重复提交任务。
 
-**expand**
+**expanded**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -16,20 +16,22 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
-        - name: standard
+        - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 800m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "16"
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/expand.yaml
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/expanded.yaml
+lab jobs
+lab status
 ```{{exec}}
 
 `lab check 4`{{exec}}

@@ -1,6 +1,6 @@
 {
   "title": "03. ClusterQueue",
-  "description": "With a 500m budget, will the second 300m request start on an idle node? Test in 20 minutes.",
+  "description": "Use 20 minutes to manage a team budget while the virtual cluster has spare capacity.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,24 +17,29 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Pool",
+        "title": "Set an eight-GPU budget",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Reservation",
+        "title": "Reserve six GPUs",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Pending",
+        "title": "Queue four more",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Expand",
+        "title": "Expand the pool",
         "text": "4/text.md",
         "verify": "4/verify.sh"
+      },
+      {
+        "title": "Release six cards",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
       }
     ],
     "finish": {

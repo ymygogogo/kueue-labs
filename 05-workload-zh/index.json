@@ -1,6 +1,6 @@
 {
-  "title": "05. Job 与 Workload 生命周期",
-  "description": "用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。",
+  "title": "05. 任务与 Workload",
+  "description": "用 15 分钟跟踪训练请求从提交到释放配额的全过程。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,22 +17,22 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "提交任务",
+        "title": "追踪对象归属",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "检查准入",
+        "title": "核对准入",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "观察运行状态",
+        "title": "定位运行节点",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "释放配额",
+        "title": "模拟成功退出",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       }

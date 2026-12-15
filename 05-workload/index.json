@@ -1,6 +1,6 @@
 {
   "title": "05. Job & Workload",
-  "description": "Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.",
+  "description": "Trace one training request from submission through quota release in 15 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,22 +17,22 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Submit",
+        "title": "Follow ownership",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Admission",
+        "title": "Trace admission",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Execution",
+        "title": "Locate the Pod",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Release",
+        "title": "Simulate a successful exit",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       }

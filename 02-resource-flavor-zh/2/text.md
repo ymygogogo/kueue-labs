@@ -1,10 +1,10 @@
-nodeLabels 定义要注入的选择条件。预期 gpu-a100 指向 a100。
+两种 Flavor 都限定虚拟节点，产品标签各不相同。nodeTaints 让 Kueue 在准入前评估容忍条件。预期出现两个 ResourceFlavor。
 
 **排查建议**
 
-检查键名拼写。
+逐字对照节点上的 NVIDIA-A100 和 NVIDIA-H100 标签。
 
-**gpu**
+**a100**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -13,12 +13,35 @@ metadata:
   name: gpu-a100
 spec:
   nodeLabels:
-    labs.kueue.dev/accelerator: a100
+    labs.kueue.dev/node-type: virtual-gpu
+    nvidia.com/gpu.product: NVIDIA-A100
+  nodeTaints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+```
+
+**h100**
+
+```yaml
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: gpu-h100
+spec:
+  nodeLabels:
+    labs.kueue.dev/node-type: virtual-gpu
+    nvidia.com/gpu.product: NVIDIA-H100
+  nodeTaints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/gpu.yaml
-kubectl get resourceflavor gpu-a100 -o yaml
+kubectl apply -f /opt/kueue-labs/resources/a100.yaml
+kubectl apply -f /opt/kueue-labs/resources/h100.yaml
+kubectl get resourceflavors -o yaml
 ```{{exec}}
 
 `lab check 2`{{exec}}

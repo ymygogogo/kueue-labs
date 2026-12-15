@@ -1,13 +1,13 @@
-QuotaReserved 表示预留，Admitted 表示检查通过。预期二者为 True，Job 解除挂起，记账 200m。
+预期 QuotaReserved 和 Admitted 为 True，分配 gpu-a100，suspend 变为 false。即使绑定尚未完成，8 卡也已计入 tenant-a-cq。
 
 **排查建议**
 
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+用 lab inspect queues 核对队列标签和准入条件。
 
 ```
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
-kubectl -n tenant-a describe workloads.kueue.x-k8s.io
+kubectl describe workloads -n tenant-a
+kubectl get job train -n tenant-a -o yaml
+lab status
 ```{{exec}}
 
 `lab check 2`{{exec}}

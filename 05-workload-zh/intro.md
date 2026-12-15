@@ -1,7 +1,7 @@
 <p align="center"><a href="https://killercoda.com/ymygogogo/scenario/05-workload">English</a> | <strong>中文</strong></p>
 
-用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。
+用 15 分钟跟踪训练请求从提交到释放配额的全过程。
 
-准备 tenant-a、standard、500m 配额和 default。练习提交 training。
+准备 tenant-a、gpu-a100、8 卡池和 default 队列。
 
-**实验环境** · 双节点 Kubernetes 集群，使用 CPU 请求模拟 GPU 配额，不提供真实 GPU。
+**实验环境** · 两个真实节点运行 Kubernetes、KWOK 和 Kueue。8 个虚拟节点共声明 64 张模拟 GPU，虚拟节点上的 Pod 不执行容器。

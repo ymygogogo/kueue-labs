@@ -1,7 +1,7 @@
 <p align="center"><a href="https://killercoda.com/ymygogogo/scenario/04-local-queue">English</a> | <strong>中文</strong></p>
 
-两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。
+用 20 分钟给两个团队提供同名提交入口，定位租户路由故障。
 
-准备 standard 和两个集群队列。练习创建租户及入口。
+预设两种型号和各 16 卡的独立集群队列，亲手创建命名空间及 LocalQueue。
 
-**实验环境** · 双节点 Kubernetes 集群，使用 CPU 请求模拟 GPU 配额，不提供真实 GPU。
+**实验环境** · 两个真实节点运行 Kubernetes、KWOK 和 Kueue。8 个虚拟节点共声明 64 张模拟 GPU，虚拟节点上的 Pod 不执行容器。

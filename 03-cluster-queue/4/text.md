@@ -1,10 +1,10 @@
-Update the same object to 800m. Expect 600m in use without resubmission.
+Raise only GPU nominalQuota to 16. Kueue retries four automatically. Expect two running Pods and 10 GPUs in use.
 
 **Troubleshooting**
 
-Inspect conditions and flavorsUsage with lab inspect queues.
+Compare generation and conditions before submitting any new job.
 
-**expand**
+**expanded**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -16,20 +16,22 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
-        - name: standard
+        - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 800m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "16"
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/expand.yaml
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/expanded.yaml
+lab jobs
+lab status
 ```{{exec}}
 
 `lab check 4`{{exec}}

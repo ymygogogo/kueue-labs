@@ -1,0 +1,54 @@
+{
+  "title": "00. Build a Virtual GPU Cluster",
+  "description": "Can a team test a 64-GPU platform on two machines? In 25 minutes, observe real scheduling decisions and simulated Pod transitions.",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "Environment setup",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "Read the node map",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "Fill one machine",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "Request one more GPU",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      },
+      {
+        "title": "Watch the scheduler retry",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      },
+      {
+        "title": "Introduce a quota",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
+      },
+      {
+        "title": "Return all eight GPUs",
+        "text": "6/text.md",
+        "verify": "6/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

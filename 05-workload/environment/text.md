@@ -2,8 +2,8 @@ Inspect the plan first. **Missing** means an object needs to be created. **Prese
 
 Choose **one** installation path.
 
-- **A · Guided** — Install Kueue and the prerequisites, then skip to C.
-- **B · Manual** — Download the release, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
+- **A · Guided** — Install KWOK, the virtual nodes, Kueue and the prerequisites, then skip to C.
+- **B · Manual** — Install KWOK and its Stages, then create the nodes. Download Kueue, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
 
 CRDs register APIs. RBAC grants the controller access. The Deployment runs the controller and a Service routes webhook requests.
 
@@ -18,6 +18,19 @@ CRDs register APIs. RBAC grants the controller access. The Deployment runs the c
 
 ```
 cd /opt/kueue-labs || exit 1
+lab prepare &&
+kubectl apply --server-side -f controller.yaml &&
+kubectl wait crd/stages.kwok.x-k8s.io --for=condition=Established --timeout=60s &&
+lab check kwok &&
+kubectl apply -f stages.yaml &&
+lab check stages &&
+kubectl apply -f nodes/ &&
+lab check nodes &&
+lab gpu
+```{{exec}}
+
+```
+cd /opt/kueue-labs || exit 1
 curl -fL --retry 2 --max-time 45 "https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.1/manifests.yaml" -o manual.yaml &&
 lab verify-manifest /opt/kueue-labs/manual.yaml &&
 grep '^kind:' manual.yaml | sort | uniq -c &&
@@ -27,8 +40,8 @@ mv manual.yaml manifests.yaml
 ```
 cd /opt/kueue-labs || exit 1
 lab compatible &&
-lab verify-manifest /opt/kueue-labs/manifests.yaml &&
-kubectl apply --server-side -f manifests.yaml &&
+lab prepare-kueue &&
+kubectl apply --server-side -f kueue.yaml &&
 kubectl wait -n kueue-system --for=condition=Available deployment/kueue-controller-manager --timeout=300s
 kubectl -n kueue-system get pods,svc,endpointslices
 kubectl get crd | grep kueue
@@ -53,18 +66,26 @@ metadata:
 
 `kubectl apply -f /opt/kueue-labs/resources/a.yaml`{{exec}}
 
-**standard**
+**a100**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: ResourceFlavor
 metadata:
-  name: standard
+  name: gpu-a100
+spec:
+  nodeLabels:
+    labs.kueue.dev/node-type: virtual-gpu
+    nvidia.com/gpu.product: NVIDIA-A100
+  nodeTaints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
 ```
 
-`kubectl apply -f /opt/kueue-labs/resources/standard.yaml`{{exec}}
+`kubectl apply -f /opt/kueue-labs/resources/a100.yaml`{{exec}}
 
-**cq-a**
+**pool**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
@@ -76,17 +97,19 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
-        - name: standard
+        - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 500m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "8"
 ```
 
-`kubectl apply -f /opt/kueue-labs/resources/cq-a.yaml`{{exec}}
+`kubectl apply -f /opt/kueue-labs/resources/pool.yaml`{{exec}}
 
 **lq-a**
 

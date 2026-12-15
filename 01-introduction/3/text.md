@@ -1,21 +1,30 @@
-Create unconstrained standard. Expect only a new resource class. ClusterQueue supplies quota. A flavor alone starts no Pods.
+Select virtual A100 nodes with nodeLabels. nodeTaints describes the scheduling constraint. Expect a new flavor with no Pod or quota until a queue uses it.
 
 **Troubleshooting**
 
 Check name and nodeLabels.
 
-**standard**
+**a100**
 
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: ResourceFlavor
 metadata:
-  name: standard
+  name: gpu-a100
+spec:
+  nodeLabels:
+    labs.kueue.dev/node-type: virtual-gpu
+    nvidia.com/gpu.product: NVIDIA-A100
+  nodeTaints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
 ```
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/standard.yaml
-kubectl get resourceflavor standard -o yaml
+kubectl apply -f /opt/kueue-labs/resources/a100.yaml
+kubectl get resourceflavor gpu-a100 -o yaml
+lab nodes
 ```{{exec}}
 
 `lab check 3`{{exec}}

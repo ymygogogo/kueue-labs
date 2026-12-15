@@ -1,7 +1,7 @@
 <p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/04-local-queue-zh">中文</a></p>
 
-Both teams want default. Test namespace routing and mislabeling in 20 minutes.
+In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.
 
-Prepare standard and two pools. Create tenants and entry points yourself.
+Prepare two flavors and independent 16-GPU queues. Create namespaces and LocalQueues yourself.
 
-**Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
+**Lab** · Two real nodes run Kubernetes, KWOK and Kueue. Eight virtual nodes advertise 64 simulated GPUs. Pods on them run no containers.

@@ -1,14 +1,14 @@
-Signal a clean exit. Expect Job Complete, Workload Finished and zero reserved and used quota.
+The helper labels only matching running Pods on managed virtual nodes. Expect Pod Succeeded, Job Complete and Workload Finished. Both reserved and admitted GPU totals return to zero.
 
 **Troubleshooting**
 
-Inspect conditions and flavorsUsage with lab inspect queues.
+Check the pod-complete Stage and Job events if the transition stalls.
 
 ```
-kubectl -n tenant-a exec job/training -- touch /tmp/done
-kubectl -n tenant-a wait --for=condition=complete job/training --timeout=90s
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+lab job complete train -n tenant-a
+kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
+lab jobs
+lab status
 ```{{exec}}
 
 `lab check 4`{{exec}}
