@@ -26,7 +26,7 @@ for src in lessons/"${LAB:-}"*; do
       active=中文
     fi
     grep -Fq "<strong>$active</strong>" "$d/intro.md"
-    grep -Fq "href=\"https://killercoda.com/ymygogogo/scenario/$peer\"" "$d/intro.md"
+    grep -Fq "href=\"https://killercoda.com/kueue/scenario/$peer\"" "$d/intro.md"
     test -s "dist/$peer/index.json"
     if [[ $locale == en ]]; then
       if grep -P '\p{Han}' "$d/index.json"; then exit 1; fi
@@ -64,7 +64,7 @@ for src in lessons/"${LAB:-}"*; do
     done
     suffix=
     if [[ $locale == zh ]]; then suffix=-zh; fi
-    grep -Fq '](https://killercoda.com/ymygogogo)' "$d/finish.md"
+    grep -Fq '](https://killercoda.com/kueue)' "$d/finish.md"
     for target in lessons/[0-9][0-9]-*; do
       if [[ $target > $src ]]; then
         grep -Fq "/scenario/${target##*/}$suffix)" "$d/finish.md"

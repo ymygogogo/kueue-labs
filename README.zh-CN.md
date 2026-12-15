@@ -4,18 +4,18 @@
 
 > 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 20～30 分钟，无需自备集群。
 
-[在 Killercoda 查看全部课程](https://killercoda.com/ymygogogo)
+[在 Killercoda 查看全部课程](https://killercoda.com/kueue)
 
 点击课程名直接进入中文实验。请在启动前选好语言，中英文实验各自使用独立集群，进度不互通。终端提示统一使用英文。
 
 | 课程 | 动手验证 |
 |---|---|
-| [00 虚拟 GPU 集群](https://killercoda.com/ymygogogo/scenario/00-virtual-gpu-cluster-zh) | 单机八卡占满、调度重试、任务完成和配额归还 |
-| [01 Kueue 入门](https://killercoda.com/ymygogogo/scenario/01-introduction-zh) | 搭建八卡队列，观察第二个任务排队、自动恢复和配额归还 |
-| [02 资源类型 ResourceFlavor](https://killercoda.com/ymygogogo/scenario/02-resource-flavor-zh) | 对照 A100、H100，用单 Pod 请求 9 卡观察准入后调度失败 |
-| [03 集群队列 ClusterQueue](https://killercoda.com/ymygogogo/scenario/03-cluster-queue-zh) | 8 卡池接收 6 卡和 4 卡请求，扩至 16 卡后核对用量从 10 降到 4 |
-| [04 本地队列 LocalQueue](https://killercoda.com/ymygogogo/scenario/04-local-queue-zh) | 两个租户的同名队列，错误标签与恢复 |
-| [05 任务与 Workload](https://killercoda.com/ymygogogo/scenario/05-workload-zh) | 追踪 UID、配额预留、准入、运行、模拟成功退出及配额释放 |
+| [00 虚拟 GPU 集群](https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster-zh) | 单机八卡占满、调度重试、任务完成和配额归还 |
+| [01 Kueue 入门](https://killercoda.com/kueue/scenario/01-introduction-zh) | 搭建八卡队列，观察第二个任务排队、自动恢复和配额归还 |
+| [02 资源类型 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor-zh) | 对照 A100、H100，用单 Pod 请求 9 卡观察准入后调度失败 |
+| [03 集群队列 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue-zh) | 8 卡池接收 6 卡和 4 卡请求，扩至 16 卡后核对用量从 10 降到 4 |
+| [04 本地队列 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue-zh) | 两个租户的同名队列，错误标签与恢复 |
+| [05 任务与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh) | 追踪 UID、配额预留、准入、运行、模拟成功退出及配额释放 |
 
 后续 06～12 规划配额释放、Cohort、借贷限制、优先级、FIFO、抢占与 Fair Sharing。13～18 规划成组准入、AdmissionCheck、TAS、MultiKueue、指标与排障。虚拟节点提供 TAS 所需的区和机架标签，跨机架放置仍待专项验证。真实 MultiKueue 需独立 API Server，优先评估多集群 Kind。在线资源不足时标明仅为配置分析。
 

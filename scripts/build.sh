@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 code(){ printf '\n```\n'; cat "$1"; printf '```{{exec}}\n'; }
-base=https://killercoda.com/ymygogogo/scenario
+base=https://killercoda.com/kueue/scenario
 prose(){
   local section=$1 number=${2:-}
   case $section in

@@ -4,18 +4,18 @@
 
 > Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 20–30 minutes. Killercoda provides the cluster.
 
-[Browse all labs on Killercoda](https://killercoda.com/ymygogogo)
+[Browse all labs on Killercoda](https://killercoda.com/kueue)
 
 Select a lesson to open it in English. Choose your language before starting. Each language uses a separate cluster and tracks progress independently. Terminal messages stay in English.
 
 | Lab | What you’ll test |
 |---|---|
-| [00 Virtual GPU Cluster](https://killercoda.com/ymygogogo/scenario/00-virtual-gpu-cluster) | Fill an eight-GPU node, watch scheduling retry and release quota when a Job finishes. |
-| [01 Introduction](https://killercoda.com/ymygogogo/scenario/01-introduction) | Build an eight-GPU queue and watch a waiting Job start automatically when quota returns. |
-| [02 ResourceFlavor](https://killercoda.com/ymygogogo/scenario/02-resource-flavor) | Compare A100 and H100 placement. Find out why an admitted nine-GPU Pod stays Pending. |
-| [03 ClusterQueue](https://killercoda.com/ymygogogo/scenario/03-cluster-queue) | Submit six- and four-GPU Jobs to an eight-GPU queue. Raise the quota to 16 and track usage as it drops from 10 to 4. |
-| [04 LocalQueue](https://killercoda.com/ymygogogo/scenario/04-local-queue) | Route two teams through queues with the same name. Diagnose and fix a namespace label mismatch. |
-| [05 Job & Workload](https://killercoda.com/ymygogogo/scenario/05-workload) | Follow the Job UID through reservation, admission, scheduling, simulated completion and quota release. |
+| [00 Virtual GPU Cluster](https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster) | Fill an eight-GPU node, watch scheduling retry and release quota when a Job finishes. |
+| [01 Introduction](https://killercoda.com/kueue/scenario/01-introduction) | Build an eight-GPU queue and watch a waiting Job start automatically when quota returns. |
+| [02 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor) | Compare A100 and H100 placement. Find out why an admitted nine-GPU Pod stays Pending. |
+| [03 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue) | Submit six- and four-GPU Jobs to an eight-GPU queue. Raise the quota to 16 and track usage as it drops from 10 to 4. |
+| [04 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue) | Route two teams through queues with the same name. Diagnose and fix a namespace label mismatch. |
+| [05 Job & Workload](https://killercoda.com/kueue/scenario/05-workload) | Follow the Job UID through reservation, admission, scheduling, simulated completion and quota release. |
 
 Planned labs 06–12 cover quota release, Cohorts, borrowing and lending limits, priorities, FIFO, preemption and Fair Sharing. Labs 13–18 will cover group admission, AdmissionCheck, TAS, MultiKueue, metrics and troubleshooting. The virtual nodes carry zone and rack labels. Cross-rack placement still needs testing. MultiKueue requires separate API servers. We plan to evaluate multiple Kind clusters and label configuration-only exercises if the online environment lacks capacity.
 
