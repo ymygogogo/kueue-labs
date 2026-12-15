@@ -1,9 +1,5 @@
 A100 池还剩 14 卡。单 Pod 申请 9 卡能通过准入，但单机放不下。预期 Pod 为 Pending，事件出现 Insufficient nvidia.com/gpu。对照队列已用的 13 卡与已绑定的 4 卡。
 
-**排查建议**
-
-Pod 出现后再次执行 describe。若 Job 暂停，先看 Workload 条件。
-
 **nine**
 
 ```yaml
@@ -46,5 +42,13 @@ kubectl get workloads -n tenant-a
 kubectl describe pods -n tenant-a -l job-name=nine
 lab status
 ```{{exec}}
+
+**预期结果**
+
+> nine 已准入，Pod 仍为 Pending。准入用量 13 卡，实际绑定 4 卡。
+
+**排查建议**
+
+Pod 出现后再次执行 describe。若 Job 暂停，先看 Workload 条件。
 
 `lab check 4`{{exec}}

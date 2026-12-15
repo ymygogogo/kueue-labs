@@ -1,9 +1,5 @@
 4 卡超过剩余 2 卡。预期 WaitingForQuota，four 保持暂停且没有 Pod。增加空闲节点不会改变队列预算。
 
-**排查建议**
-
-若已经出现 Pod，核对当前配额及 six 是否还占有预留。
-
 **four**
 
 ```yaml
@@ -44,5 +40,13 @@ kubectl apply -f /opt/kueue-labs/resources/four.yaml
 kubectl describe workloads -n tenant-a
 lab gpu
 ```{{exec}}
+
+**预期结果**
+
+> four 等待配额，剩余 2 卡。
+
+**排查建议**
+
+若已经出现 Pod，核对当前配额及 six 是否还占有预留。
 
 `lab check 3`{{exec}}

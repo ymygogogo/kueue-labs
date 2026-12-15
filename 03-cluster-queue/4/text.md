@@ -1,9 +1,5 @@
 Raise only GPU nominalQuota to 16. Kueue retries four automatically. Expect two running Pods and 10 GPUs in use.
 
-**Troubleshooting**
-
-Compare generation and conditions before submitting any new job.
-
 **expanded**
 
 ```yaml
@@ -33,5 +29,13 @@ kubectl apply -f /opt/kueue-labs/resources/expanded.yaml
 lab jobs
 lab status
 ```{{exec}}
+
+**Expected result**
+
+> six + four → Running · 10 of 16 used
+
+**Troubleshooting**
+
+Compare generation and conditions before submitting any new job.
 
 `lab check 4`{{exec}}

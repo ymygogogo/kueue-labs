@@ -1,9 +1,5 @@
 default LocalQueue 将 six 路由到 tenant-a-cq。准入后 flavorsReservation 和 flavorsUsage 都应记录 6 卡，剩余 2 卡。
 
-**排查建议**
-
-用 lab queues 检查绑定并核对命名空间标签。
-
 **lq-a**
 
 ```yaml
@@ -57,5 +53,13 @@ kubectl apply -f /opt/kueue-labs/resources/six.yaml
 lab jobs
 lab status
 ```{{exec}}
+
+**预期结果**
+
+> six 已准入，预留和已用均为 6 卡。
+
+**排查建议**
+
+用 lab queues 检查绑定并核对命名空间标签。
 
 `lab check 2`{{exec}}

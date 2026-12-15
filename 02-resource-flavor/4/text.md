@@ -1,9 +1,5 @@
 The A100 pool has 14 cards left. A single request for 9 fits its quota and becomes Admitted. No individual node has 9 GPUs. Expect Pending and an Insufficient nvidia.com/gpu event. Compare 13 GPUs of queue usage with 4 bound GPUs.
 
-**Troubleshooting**
-
-Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first.
-
 **nine**
 
 ```yaml
@@ -46,5 +42,13 @@ kubectl get workloads -n tenant-a
 kubectl describe pods -n tenant-a -l job-name=nine
 lab status
 ```{{exec}}
+
+**Expected result**
+
+> nine → Admitted=True · Pod Pending · 13 admitted vs 4 bound
+
+**Troubleshooting**
+
+Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first.
 
 `lab check 4`{{exec}}

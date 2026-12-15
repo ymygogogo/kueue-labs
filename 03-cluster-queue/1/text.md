@@ -1,9 +1,5 @@
 The namespaceSelector matches tenant-a. The resource group accounts for CPU, memory and GPUs under one flavor. Expect Active with nominalQuota 8 for GPUs.
 
-**Troubleshooting**
-
-Inspect Active conditions and check the flavor name.
-
 **pool**
 
 ```yaml
@@ -32,5 +28,13 @@ spec:
 kubectl apply -f /opt/kueue-labs/resources/pool.yaml
 kubectl describe clusterqueue tenant-a-cq
 ```{{exec}}
+
+**Expected result**
+
+> tenant-a-cq → Active=True · GPU quota 8
+
+**Troubleshooting**
+
+Inspect Active conditions and check the flavor name.
 
 `lab check 1`{{exec}}

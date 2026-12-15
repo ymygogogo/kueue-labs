@@ -1,9 +1,5 @@
 Remove extra. Route train through the namespace queue to an 8-GPU A100 pool. Kueue matches the flavor and resumes the Job. Compare the 8 reserved GPUs with the Pod binding.
 
-**Troubleshooting**
-
-Check lab queues for Active and describe the Workload if suspended.
-
 **a**
 
 ```yaml
@@ -113,5 +109,13 @@ kubectl apply -f /opt/kueue-labs/resources/train.yaml
 lab jobs
 lab queues
 ```{{exec}}
+
+**Expected result**
+
+> train → Admitted=True · 8 GPUs bound
+
+**Troubleshooting**
+
+Check lab queues for Active and describe the Workload if suspended.
 
 `lab check 5`{{exec}}

@@ -1,6 +1,6 @@
 {
   "title": "02. 资源类型 ResourceFlavor",
-  "description": "用 20 分钟对照两种 GPU 型号，定位一个获得准入却无法运行的任务。",
+  "description": "平台显示任务已准入，训练却迟迟没开始。用 20 分钟对照两种 GPU 型号，找出单机瓶颈并修正请求。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -35,6 +35,11 @@
         "title": "定位单机容量不足",
         "text": "4/text.md",
         "verify": "4/verify.sh"
+      },
+      {
+        "title": "修正单机请求",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
       }
     ],
     "finish": {

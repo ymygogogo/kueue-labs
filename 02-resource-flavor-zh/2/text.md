@@ -1,9 +1,5 @@
 两种 Flavor 都限定虚拟节点，产品标签各不相同。nodeTaints 让 Kueue 在准入前评估容忍条件。预期出现两个 ResourceFlavor。
 
-**排查建议**
-
-逐字对照节点上的 NVIDIA-A100 和 NVIDIA-H100 标签。
-
 **a100**
 
 ```yaml
@@ -43,5 +39,13 @@ kubectl apply -f /opt/kueue-labs/resources/a100.yaml
 kubectl apply -f /opt/kueue-labs/resources/h100.yaml
 kubectl get resourceflavors -o yaml
 ```{{exec}}
+
+**预期结果**
+
+> 两个 Flavor 声明相同污点，产品标签不同。
+
+**排查建议**
+
+逐字对照节点上的 NVIDIA-A100 和 NVIDIA-H100 标签。
 
 `lab check 2`{{exec}}

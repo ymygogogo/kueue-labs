@@ -1,9 +1,5 @@
 Expect four A100 and four H100 nodes across two zones and four racks. Each advertises 8 GPUs. KWOK watches annotated nodes and writes status using Stages. A NoSchedule taint keeps ordinary Pods away. System DaemonSets with broad tolerations may still appear.
 
-**Troubleshooting**
-
-Check lab inspect kwok and lab inspect stages if a node stays NotReady.
-
 ```yaml
 apiVersion: v1
 kind: Node
@@ -39,5 +35,13 @@ lab gpu
 kubectl get stages.kwok.x-k8s.io
 kubectl describe node gpu-a100-01
 ```{{exec}}
+
+**Expected result**
+
+> 8 nodes × 8 GPUs = 64. Each model contributes 32.
+
+**Troubleshooting**
+
+Check lab inspect kwok and lab inspect stages if a node stays NotReady.
 
 `lab check 1`{{exec}}

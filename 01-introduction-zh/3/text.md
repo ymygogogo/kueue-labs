@@ -1,8 +1,4 @@
-用 nodeLabels 选择虚拟 A100 节点，nodeTaints 描述调度约束。预期只新增资源分类，后续由队列提供配额，创建 Flavor 本身不会启动 Pod。
-
-**排查建议**
-
-核对名称与 nodeLabels。
+选择虚拟 A100 节点。nodeLabels 会约束准入后的节点选择，nodeTaints 让 Kueue 提前检查容忍条件。此时还没有划分配额。
 
 **a100**
 
@@ -26,5 +22,13 @@ kubectl apply -f /opt/kueue-labs/resources/a100.yaml
 kubectl get resourceflavor gpu-a100 -o yaml
 lab nodes
 ```{{exec}}
+
+**预期结果**
+
+> gpu-a100 匹配 NVIDIA-A100，共 4 台节点。
+
+**排查建议**
+
+核对名称与 nodeLabels。
 
 `lab check 3`{{exec}}

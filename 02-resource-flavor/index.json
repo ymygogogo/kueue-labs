@@ -1,6 +1,6 @@
 {
   "title": "02. ResourceFlavor",
-  "description": "Compare two GPU models and diagnose a job that was admitted but cannot run in this 20-minute lab.",
+  "description": "An admitted training Job never starts. Compare two GPU models, find the node limit and correct the request in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -35,6 +35,11 @@
         "title": "Diagnose an oversized Pod",
         "text": "4/text.md",
         "verify": "4/verify.sh"
+      },
+      {
+        "title": "Right-size the request",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
       }
     ],
     "finish": {

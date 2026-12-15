@@ -1,9 +1,5 @@
 每种 Flavor 获得 16 卡配额。两个 Job 各申请两卡，用选择器指定产品。预期 podSetAssignments 分别为 gpu-a100 和 gpu-h100，Pod 各自绑定到对应型号。
 
-**排查建议**
-
-检查 LocalQueue，对照 Pod 容忍条件与节点污点。
-
 **dual**
 
 ```yaml
@@ -129,5 +125,13 @@ kubectl get workloads -n tenant-a -o yaml
 lab jobs
 lab gpu
 ```{{exec}}
+
+**预期结果**
+
+> on-a 在 A100，on-h 在 H100，共绑定 4 卡。
+
+**排查建议**
+
+检查 LocalQueue，对照 Pod 容忍条件与节点污点。
 
 `lab check 3`{{exec}}

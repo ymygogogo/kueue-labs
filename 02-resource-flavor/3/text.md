@@ -1,9 +1,5 @@
 Each flavor gets 16 GPUs. Both Jobs request two cards with explicit product selectors. Expect gpu-a100 and gpu-h100 in podSetAssignments, with each Pod bound to its matching node type.
 
-**Troubleshooting**
-
-Check the LocalQueue and compare Pod tolerations with node taints.
-
 **dual**
 
 ```yaml
@@ -129,5 +125,13 @@ kubectl get workloads -n tenant-a -o yaml
 lab jobs
 lab gpu
 ```{{exec}}
+
+**Expected result**
+
+> on-a → A100 · on-h → H100 · 4 GPUs bound
+
+**Troubleshooting**
+
+Check the LocalQueue and compare Pod tolerations with node taints.
 
 `lab check 3`{{exec}}

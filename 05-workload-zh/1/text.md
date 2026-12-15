@@ -1,9 +1,5 @@
 提交带队列标签的暂停 Job。Kueue 创建 Workload，其 ownerReferences 中的 UID 等于 Job UID。首次查询时可能已经完成准入。
 
-**排查建议**
-
-若 Workload 仍在创建，重复查询命令。
-
 **train**
 
 ```yaml
@@ -44,5 +40,13 @@ kubectl apply -f /opt/kueue-labs/resources/train.yaml
 kubectl get job train -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
 kubectl get workloads -n tenant-a -o json | jq '.items[].metadata.ownerReferences'
 ```{{exec}}
+
+**预期结果**
+
+> Job UID 与 Workload 的 ownerReferences 中的 UID 一致。
+
+**排查建议**
+
+若 Workload 仍在创建，重复查询命令。
 
 `lab check 1`{{exec}}

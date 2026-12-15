@@ -1,9 +1,5 @@
 The default LocalQueue routes six to tenant-a-cq. Expect 6 in both flavorsReservation and flavorsUsage after admission. The queue has 2 cards left.
 
-**Troubleshooting**
-
-Inspect lab queues and check the namespace label.
-
 **lq-a**
 
 ```yaml
@@ -57,5 +53,13 @@ kubectl apply -f /opt/kueue-labs/resources/six.yaml
 lab jobs
 lab status
 ```{{exec}}
+
+**Expected result**
+
+> six → Admitted=True · 6 reserved · 6 used
+
+**Troubleshooting**
+
+Inspect lab queues and check the namespace label.
 
 `lab check 2`{{exec}}

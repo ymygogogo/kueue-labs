@@ -1,9 +1,5 @@
 Submit a suspended Job with the queue label. Kueue creates a Workload whose ownerReferences UID equals the Job UID. Admission can happen before the first read.
 
-**Troubleshooting**
-
-Repeat the get commands if the Workload is still being created.
-
 **train**
 
 ```yaml
@@ -44,5 +40,13 @@ kubectl apply -f /opt/kueue-labs/resources/train.yaml
 kubectl get job train -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
 kubectl get workloads -n tenant-a -o json | jq '.items[].metadata.ownerReferences'
 ```{{exec}}
+
+**Expected result**
+
+> Job UID matches the UID of the Workload owner.
+
+**Troubleshooting**
+
+Repeat the get commands if the Workload is still being created.
 
 `lab check 1`{{exec}}

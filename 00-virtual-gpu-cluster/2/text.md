@@ -1,9 +1,5 @@
 The hostname selector pins this unqueued Pod to gpu-a100-01. Its toleration allows placement. Expect Running and 8 GPUs requested on that node. The scheduler binds the Pod and KWOK reports its state without starting sleep.
 
-**Troubleshooting**
-
-Inspect kubectl describe pod full for selector or taint failures.
-
 **full**
 
 ```yaml
@@ -36,5 +32,13 @@ kubectl apply -f /opt/kueue-labs/resources/full.yaml
 kubectl get pod full -o wide
 lab gpu
 ```{{exec}}
+
+**Expected result**
+
+> full → gpu-a100-01 · Running · FREE 0
+
+**Troubleshooting**
+
+Inspect kubectl describe pod full for selector or taint failures.
 
 `lab check 2`{{exec}}

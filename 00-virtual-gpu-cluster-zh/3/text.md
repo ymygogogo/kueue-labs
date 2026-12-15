@@ -1,9 +1,5 @@
 其余节点还有 56 卡，但 extra 只能选择已满的节点。预期 Pending，FailedScheduling 事件中出现 Insufficient nvidia.com/gpu。
 
-**排查建议**
-
-等首次调度后再看 describe，核对两个 Pod 的 hostname。
-
 **extra**
 
 ```yaml
@@ -35,5 +31,13 @@ spec:
 kubectl apply -f /opt/kueue-labs/resources/extra.yaml
 kubectl describe pod extra
 ```{{exec}}
+
+**预期结果**
+
+> extra 为 Pending，原因 Unschedulable，其他节点合计仍空闲 56 卡。
+
+**排查建议**
+
+等首次调度后再看 describe，核对两个 Pod 的 hostname。
 
 `lab check 3`{{exec}}

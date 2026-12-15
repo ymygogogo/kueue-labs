@@ -1,9 +1,5 @@
 A LocalQueue is namespaced. Both teams use default, each pointing to its own ClusterQueue. Expect two active entries.
 
-**Troubleshooting**
-
-Check clusterQueue names and tenant labels.
-
 **a**
 
 ```yaml
@@ -57,5 +53,13 @@ kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
 kubectl apply -f /opt/kueue-labs/resources/lq-b.yaml
 lab queues
 ```{{exec}}
+
+**Expected result**
+
+> Two default queues with distinct ClusterQueue targets.
+
+**Troubleshooting**
+
+Check clusterQueue names and tenant labels.
 
 `lab check 1`{{exec}}

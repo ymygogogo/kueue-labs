@@ -1,8 +1,4 @@
-Select virtual A100 nodes with nodeLabels. nodeTaints describes the scheduling constraint. Expect a new flavor with no Pod or quota until a queue uses it.
-
-**Troubleshooting**
-
-Check name and nodeLabels.
+Select virtual A100 nodes. nodeLabels constrain placement after admission and nodeTaints let Kueue check tolerations early. The flavor alone allocates no quota.
 
 **a100**
 
@@ -26,5 +22,13 @@ kubectl apply -f /opt/kueue-labs/resources/a100.yaml
 kubectl get resourceflavor gpu-a100 -o yaml
 lab nodes
 ```{{exec}}
+
+**Expected result**
+
+> gpu-a100 → NVIDIA-A100 · 4 matching nodes
+
+**Troubleshooting**
+
+Check name and nodeLabels.
 
 `lab check 3`{{exec}}

@@ -1,9 +1,5 @@
 Four exceeds the two remaining cards. Expect WaitingForQuota, a suspended Job and no Pod for four. Idle nodes cannot change the queue budget.
 
-**Troubleshooting**
-
-If a Pod appears check the active quota and whether six still holds a reservation.
-
 **four**
 
 ```yaml
@@ -44,5 +40,13 @@ kubectl apply -f /opt/kueue-labs/resources/four.yaml
 kubectl describe workloads -n tenant-a
 lab gpu
 ```{{exec}}
+
+**Expected result**
+
+> four → WaitingForQuota · 2 cards left
+
+**Troubleshooting**
+
+If a Pod appears check the active quota and whether six still holds a reservation.
 
 `lab check 3`{{exec}}

@@ -1,9 +1,5 @@
 namespaceSelector 匹配 tenant-a。资源组在同一 Flavor 下核算 CPU、内存与 GPU。预期 Active，GPU nominalQuota 为 8。
 
-**排查建议**
-
-查看 Active 条件和 Flavor 名称。
-
 **pool**
 
 ```yaml
@@ -32,5 +28,13 @@ spec:
 kubectl apply -f /opt/kueue-labs/resources/pool.yaml
 kubectl describe clusterqueue tenant-a-cq
 ```{{exec}}
+
+**预期结果**
+
+> tenant-a-cq 已激活，GPU 配额为 8。
+
+**排查建议**
+
+查看 Active 条件和 Flavor 名称。
 
 `lab check 1`{{exec}}

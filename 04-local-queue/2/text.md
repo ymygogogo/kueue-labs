@@ -1,9 +1,5 @@
 Neither Job names a model. Each requests eight GPUs. The selected flavor injects the product selector. Expect A on A100 and B on H100 with independent usage.
 
-**Troubleshooting**
-
-Compare the Workload admission with the actual Pod node.
-
 **train**
 
 ```yaml
@@ -80,5 +76,13 @@ kubectl apply -f /opt/kueue-labs/resources/train-b.yaml
 lab jobs
 lab gpu
 ```{{exec}}
+
+**Expected result**
+
+> A → 8 A100 GPUs · B → 8 H100 GPUs
+
+**Troubleshooting**
+
+Compare the Workload admission with the actual Pod node.
 
 `lab check 2`{{exec}}

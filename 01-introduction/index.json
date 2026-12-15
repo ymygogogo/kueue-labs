@@ -1,6 +1,6 @@
 {
   "title": "01. Kueue Introduction",
-  "description": "When several training jobs arrive together, which ones can start? In 15 minutes, trace how Kueue handles a request, from the API to the controller.",
+  "description": "Why does a four-GPU Job have no Pod when 56 GPUs are free? Build a team queue and run two training Jobs in 25–30 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -27,9 +27,49 @@
         "verify": "2/verify.sh"
       },
       {
-        "title": "Create an instance",
+        "title": "Define the A100 flavor",
         "text": "3/text.md",
         "verify": "3/verify.sh"
+      },
+      {
+        "title": "Set a team budget",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      },
+      {
+        "title": "Connect the namespace",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
+      },
+      {
+        "title": "Submit an eight-GPU training run",
+        "text": "6/text.md",
+        "verify": "6/verify.sh"
+      },
+      {
+        "title": "Distinguish admission from binding",
+        "text": "7/text.md",
+        "verify": "7/verify.sh"
+      },
+      {
+        "title": "Queue a second request",
+        "text": "8/text.md",
+        "verify": "8/verify.sh"
+      },
+      {
+        "title": "Release the reservation",
+        "text": "9/text.md",
+        "verify": "9/verify.sh"
+      },
+      {
+        "title": "Prove automatic admission",
+        "text": "10/text.md",
+        "verify": "10/verify.sh"
+      },
+      {
+        "title": "Audit the final balance",
+        "text": "11/text.md",
+        "verify": "11/verify.sh"
       }
     ],
     "finish": {

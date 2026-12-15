@@ -1,9 +1,5 @@
 删除 extra。通过命名空间队列把 train 送入 8 卡 A100 池。Kueue 选定 Flavor 并恢复 Job。对照预留的 8 卡和 Pod 的实际绑定。
 
-**排查建议**
-
-若任务暂停，用 lab queues 检查 Active 并 describe Workload。
-
 **a**
 
 ```yaml
@@ -113,5 +109,13 @@ kubectl apply -f /opt/kueue-labs/resources/train.yaml
 lab jobs
 lab queues
 ```{{exec}}
+
+**预期结果**
+
+> train 的 Admitted=True，已绑定 8 卡。
+
+**排查建议**
+
+若任务暂停，用 lab queues 检查 Active 并 describe Workload。
 
 `lab check 5`{{exec}}

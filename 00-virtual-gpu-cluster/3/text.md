@@ -1,9 +1,5 @@
 Even with 56 GPUs free elsewhere, the extra Pod can only use the full node. Expect Pending and FailedScheduling with Insufficient nvidia.com/gpu.
 
-**Troubleshooting**
-
-Repeat describe after the first scheduling attempt. Check the hostname on both Pods.
-
 **extra**
 
 ```yaml
@@ -35,5 +31,13 @@ spec:
 kubectl apply -f /opt/kueue-labs/resources/extra.yaml
 kubectl describe pod extra
 ```{{exec}}
+
+**Expected result**
+
+> extra → Pending · Unschedulable · 56 GPUs free elsewhere
+
+**Troubleshooting**
+
+Repeat describe after the first scheduling attempt. Check the hostname on both Pods.
 
 `lab check 3`{{exec}}

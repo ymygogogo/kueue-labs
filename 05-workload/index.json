@@ -1,6 +1,6 @@
 {
   "title": "05. Job & Workload",
-  "description": "Trace one training request from submission through quota release in 15 minutes.",
+  "description": "After a training Job is recreated, which Workload belongs to this run? Trace its UID, admission, node binding and quota release in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },

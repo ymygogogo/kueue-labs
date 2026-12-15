@@ -1,9 +1,5 @@
 Change the namespace label so it no longer matches tenant-b-cq. The running Job keeps its admission. The new one-card request reports Misconfigured despite spare quota.
 
-**Troubleshooting**
-
-Read the QuotaReserved reason and compare namespaceSelector with kubectl get ns --show-labels.
-
 **test-b**
 
 ```yaml
@@ -44,5 +40,13 @@ kubectl label ns tenant-b labs.kueue.dev/tenant=blocked --overwrite
 kubectl apply -f /opt/kueue-labs/resources/test-b.yaml
 kubectl describe workloads -n tenant-b
 ```{{exec}}
+
+**Expected result**
+
+> test-b → Misconfigured · train-b still Running
+
+**Troubleshooting**
+
+Read the QuotaReserved reason and compare namespaceSelector with kubectl get ns --show-labels.
 
 `lab check 3`{{exec}}

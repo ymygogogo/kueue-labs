@@ -1,9 +1,5 @@
 两个 Job 都没有指定型号，各申请 8 卡。选中的 Flavor 注入产品选择器。预期 A 落到 A100，B 落到 H100，独立计量。
 
-**排查建议**
-
-对照 Workload 准入结果和 Pod 所在节点。
-
 **train**
 
 ```yaml
@@ -80,5 +76,13 @@ kubectl apply -f /opt/kueue-labs/resources/train-b.yaml
 lab jobs
 lab gpu
 ```{{exec}}
+
+**预期结果**
+
+> A 使用 8 张 A100，B 使用 8 张 H100。
+
+**排查建议**
+
+对照 Workload 准入结果和 Pod 所在节点。
 
 `lab check 2`{{exec}}

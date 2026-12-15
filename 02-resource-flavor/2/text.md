@@ -1,9 +1,5 @@
 Both flavors select virtual nodes with different product labels. nodeTaints lets Kueue evaluate tolerations before admission. Expect two ResourceFlavors.
 
-**Troubleshooting**
-
-Compare the exact spelling of NVIDIA-A100 and NVIDIA-H100 with node labels.
-
 **a100**
 
 ```yaml
@@ -43,5 +39,13 @@ kubectl apply -f /opt/kueue-labs/resources/a100.yaml
 kubectl apply -f /opt/kueue-labs/resources/h100.yaml
 kubectl get resourceflavors -o yaml
 ```{{exec}}
+
+**Expected result**
+
+> gpu-a100 and gpu-h100 share a taint and select different products.
+
+**Troubleshooting**
+
+Compare the exact spelling of NVIDIA-A100 and NVIDIA-H100 with node labels.
 
 `lab check 2`{{exec}}
