@@ -1,15 +1,15 @@
 {
   "id": "03",
-  "title": "集群配额 | ClusterQueue",
+  "title": "ClusterQueue",
   "deps": [
     "a",
     "standard"
   ],
   "steps": [
-    "配额池 | Pool",
-    "预留 | Reservation",
-    "排队 | Pending",
-    "扩容 | Expand"
+    "Pool",
+    "Reservation",
+    "Pending",
+    "Expand"
   ],
   "zh": {
     "plan": "准备 tenant-a 和 standard。练习创建配额池及任务。",

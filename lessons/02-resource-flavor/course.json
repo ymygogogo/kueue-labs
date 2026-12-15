@@ -1,15 +1,15 @@
 {
   "id": "02",
-  "title": "资源分类 | ResourceFlavor",
+  "title": "ResourceFlavor",
   "deps": [
     "a"
   ],
   "steps": [
-    "节点 | Worker",
-    "型号 | Flavor",
-    "匹配 | Match",
-    "错配 | Mismatch",
-    "恢复 | Recover"
+    "Worker",
+    "Flavor",
+    "Match",
+    "Mismatch",
+    "Recover"
   ],
   "zh": {
     "plan": "预建 tenant-a。练习创建 Flavor、队列与 Job。",

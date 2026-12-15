@@ -20,8 +20,11 @@ case $3 in
 esac
 MOCK
 chmod +x kubectl
-lab lang en | grep English
-lab lang zh | grep 简体
+# Legacy sessions must not change terminal language.
+echo zh > language
+lab hint 1 | grep -F "$(jq -r '.en.hints["1"]' course.json)"
+lab help | grep -F 'Installation and diagnostics'
+rm language
 echo sample > sample
 sha256sum sample | cut -d' ' -f1 > sha256
 lab verify-manifest "$tmp/sample"

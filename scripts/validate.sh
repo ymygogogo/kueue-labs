@@ -25,7 +25,17 @@ for src in lessons/"${LAB:-}"*; do
   sed '1,/^base64 -d/d;/^ARCHIVE$/,$d' "$d/background.sh" | base64 -d | tar xz -C "$stage"
   cmp scripts/lab.sh "$stage/lab"
   cmp scripts/check.sh "$stage/check"
+  if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,course.json} "$d"/{index.json,foreground.sh,background.sh} "$src"/*.sh; then
+    echo "Expected English-only metadata and runtime files" >&2
+    exit 1
+  fi
   for f in "$d"/*.md "$d"/*/*.md; do
+    [[ $(grep -c '<details' "$f") == 2 ]]
+    grep -Fxq '<details name="language" open>' "$f"
+    grep -Fxq '<details name="language">' "$f"
+    grep -Fxq '<summary>简体中文</summary>' "$f"
+    grep -Fxq '<summary>English</summary>' "$f"
+    awk '/^<details/{inside=1} /^<\/details>/{inside=0; n++} /{{exec}}/ && inside {exit 1} END{if(inside || n!=2)exit 1}' "$f"
     awk '/^```/{n++} /{{exec}}/ && !/^`.*`{{exec}}$/ {exit 1} END{if(n%2)exit 1}' "$f"
     if grep -Eq '\]\(([^h]|h[^t])' "$f"; then exit 1; fi
     while read -r path; do cmp "resources/$path" "$stage/resources/$path"; done < <(sed -n 's|.*resources/\([a-z-]*.yaml\).*|\1|p' "$f")

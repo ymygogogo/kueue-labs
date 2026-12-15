@@ -1,16 +1,16 @@
 {
   "id": "04",
-  "title": "租户队列 | LocalQueue",
+  "title": "LocalQueue",
   "deps": [
     "standard",
     "cq-a",
     "cq-b"
   ],
   "steps": [
-    "入口 | Routing",
-    "隔离 | Isolation",
-    "错误标签 | Wrong label",
-    "修复 | Repair"
+    "Routing",
+    "Isolation",
+    "Wrong label",
+    "Repair"
   ],
   "zh": {
     "plan": "准备 standard 和两个集群队列。练习创建租户及入口。",

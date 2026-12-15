@@ -2,19 +2,17 @@
 set -Eeuo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 version=$(cat version)
-lang=$(cat language 2>/dev/null || echo zh)
 log=/var/log/kueue-labs/install.log
 url=https://github.com/kubernetes-sigs/kueue/releases/download/$version/manifests.yaml
 sys=kueue-system
 deploy=kueue-controller-manager
-say(){ if [[ $lang == en ]]; then echo "$2"; else echo "$1"; fi; }
 k(){ kubectl --request-timeout=6s "$@"; }
 waitfor(){
   local stop=$((SECONDS+$1))
   shift
   until "$@"; do
-    if ((SECONDS>=stop)); then say "等待超时 $*" "Timeout $*" >&2; return 1; fi
-    say "等待中 $* ($SECONDS s)" "Waiting for $* ($SECONDS s)" >&2
+    if ((SECONDS>=stop)); then echo "[FAIL] Timeout $*" >&2; return 1; fi
+    echo "[INFO] Waiting for $* ($SECONDS s)" >&2
     sleep 2
   done
 }
@@ -99,7 +97,7 @@ report(){
   fi
   case ${1:-} in
     --json) echo "$result";;
-    *) say '来源  类型  命名空间  名称  状态 (Missing=缺失, Present=存在)' 'Source  Kind  Namespace  Name  Status'
+    *) echo 'Source  Kind  Namespace  Name  Status'
        jq -r --arg filter "${1:-}" '.[]|select(
        if $filter=="--system" then .source=="KUEUE" elif $filter=="--lab" then .source=="PREREQUISITE" or .source=="EXERCISE" or .source=="CONTROLLER"
        elif $filter=="--crds" then .kind=="CustomResourceDefinition" else true end)
@@ -110,29 +108,29 @@ compatible(){
   local images
   images=$(k get deploy "$deploy" -n "$sys" --ignore-not-found -o jsonpath='{.spec.template.spec.containers[*].image}')
   if [[ -n $images && " ${images//@/ } " != *":$version "* ]]; then
-    say "版本冲突 $images" "Version conflict $images"; return 1
+    echo "Version conflict $images"; return 1
   fi
 }
 install(){
   exec 9>install.lock
-  flock -n 9 || { say '安装正在执行' 'Installation in progress'; exit 1; }
+  flock -n 9 || { echo 'Installation in progress'; exit 1; }
   exec > >(tee -a "$log") 2>&1
   echo "$1" > last
-  trap 'say "安装失败，查看 $log，修复后运行 lab retry" "Failed. Inspect $log then run lab retry"' ERR
-  say "检查双节点与目标版本 $version" "Checking both nodes and target $version"
+  trap 'echo "Failed. Inspect $log then run lab retry"' ERR
+  echo "Checking both nodes and target $version"
   nodes
-  say "核验清单 $url" "Verifying manifest $url"
+  echo "Verifying manifest $url"
   fetch
   local x existing
   compatible
   if [[ $1 != deps ]]; then
-    if core 2>/dev/null && report --json | jq -e 'all(.[]|select(.source=="KUEUE");.state!="Missing")' >/dev/null; then say '复用现有 Kueue' 'Reusing Kueue'
+    if core 2>/dev/null && report --json | jq -e 'all(.[]|select(.source=="KUEUE");.state!="Missing")' >/dev/null; then echo 'Reusing Kueue'
     else
       echo 'kubectl apply --server-side -f manifests.yaml'
       k apply --server-side -f manifests.yaml
     fi
   fi
-  say "等待控制器与 Webhook" "Waiting for controller and webhook"
+  echo "[INFO] Waiting for controller and webhook"
   waitfor 300 controller
   waitfor 120 core
   if [[ $1 != kueue ]]; then
@@ -141,13 +139,13 @@ install(){
       if [[ -z $existing ]]; then
         echo "kubectl apply -f resources/$x.yaml"
         k apply -f "resources/$x.yaml"
-      else say "复用 $x" "Reusing $x"; fi
+      else echo "Reusing $x"; fi
     done
-    say '检查章节资源与队列' 'Checking chapter resources and queues'
+    echo 'Checking chapter resources and queues'
     waitfor 60 ./check environment
   fi
   report
-  say "完成 ($SECONDS 秒) 日志 $log" "Done ($SECONDS s) log $log"
+  echo "Done ($SECONDS s) log $log"
 }
 case ${1:-help} in
   preflight)
@@ -158,14 +156,13 @@ case ${1:-help} in
       k get ns,deploy,crd -A -o name > "before.$$"
       mv "before.$$" before
     fi;;
-  lang) case ${2:-} in zh|en) echo "$2" > language; lang=$2;; '') :;; *) exit 2;; esac; say 简体中文 English;;
   plan)
-    say '平台预置：双节点 Kubernetes。工具目录 /opt/kueue-labs' 'Platform: two Kubernetes nodes. Tools in /opt/kueue-labs'
+    echo 'Platform: two Kubernetes nodes. Tools in /opt/kueue-labs'
     k get nodes
-    say "目标 Kueue $version · CRD、权限、控制器、Webhook" "Target Kueue $version · CRDs, RBAC, controller, webhook"
+    echo "Target Kueue $version · CRDs, RBAC, controller, webhook"
     k get deploy -n "$sys"
-    jq -r --arg l "$lang" '.[$l].plan' course.json
-    say '一键 lab install 或跟随教程手动安装。详单 lab plan --full' 'Run lab install or follow manual steps. Details: lab plan --full'
+    jq -r '.en.plan' course.json
+    echo 'Run lab install or follow manual steps. Details: lab plan --full'
     if [[ ${2:-} == --full ]]; then fetch; report --plan; fi;;
   compatible) compatible;;
   fetch) fetch;;
@@ -191,10 +188,10 @@ case ${1:-help} in
     case ${2:-} in
       webhook) webhook;;
       core) core;;
-      *) if waitfor 15 ./check "${2:?step}"; then say 验证通过 Passed
+      *) if waitfor 15 ./check "${2:?step}"; then echo "[ OK ] Check passed"
          else "$0" hint "$2"; exit 1; fi;;
     esac;;
-  hint) jq -r --arg l "$lang" --arg s "${2:-environment}" '.[$l].hints[$s]//.[$l].plan' course.json;;
-  *) say '安装与排查命令' 'Installation and diagnostics'
-     echo 'lab plan [--full] | install [kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N | lang zh|en';;
+  hint) jq -r --arg s "${2:-environment}" '.en.hints[$s]//.en.plan' course.json;;
+  *) echo 'Installation and diagnostics'
+     echo 'lab plan [--full] | install [kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N';;
 esac

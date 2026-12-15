@@ -1,6 +1,6 @@
 {
   "id": "05",
-  "title": "任务生命周期 | Job & Workload",
+  "title": "Job & Workload",
   "deps": [
     "a",
     "standard",
@@ -8,10 +8,10 @@
     "lq-a"
   ],
   "steps": [
-    "提交 | Submit",
-    "准入 | Admission",
-    "运行 | Execution",
-    "释放 | Release"
+    "Submit",
+    "Admission",
+    "Execution",
+    "Release"
   ],
   "zh": {
     "plan": "准备 tenant-a、standard、500m 配额和 default。练习提交 training。",
