@@ -14,7 +14,7 @@
       "发现 API",
       "创建资源实例"
     ],
-    "plan": "仅安装 Kueue，练习中创建 standard。",
+    "plan": "安装 KWOK 和 Kueue，练习中定义 A100 类型。",
     "intro": "多个训练任务同时提交时，哪些能先启动？用 15 分钟跟踪一次请求，了解 Kueue 的 API 和控制器如何协作。",
     "finish": "Webhook 处理 API 请求，Controller 持续协调资源。生产巡检要分开验证 API、权限与控制器。",
     "hints": {
@@ -26,11 +26,11 @@
     "body": [
       "查看镜像、运行身份和后端。ServiceAccount 通过 RBAC 获权，ConfigMap 保存控制策略。预期有可用副本和就绪 Endpoint。",
       "CRD 扩展 Kubernetes。预期 Flavor 和 ClusterQueue 属于集群，LocalQueue 和 Workload 属于命名空间。找出 resourceGroups。",
-      "创建不限制节点的 standard。预期只新增资源分类。配额由 ClusterQueue 提供，单独创建 Flavor 不会启动 Pod。"
+      "用 nodeLabels 选择虚拟 A100 节点，nodeTaints 描述调度约束。预期只新增资源分类，后续由队列提供配额，创建 Flavor 本身不会启动 Pod。"
     ]
   },
   "en": {
-    "plan": "Install Kueue only. Create standard later.",
+    "plan": "Install KWOK and Kueue, then define an A100 flavor in the exercise.",
     "intro": "When several training jobs arrive together, which ones can start? In 15 minutes, trace how Kueue handles a request, from the API to the controller.",
     "finish": "Webhooks process requests and controllers reconcile state. Check API access, permissions and controller health separately.",
     "hints": {
@@ -42,7 +42,7 @@
     "body": [
       "Inspect image, identity and backends. RBAC grants access to a service account. A ConfigMap stores controller policy. Expect an available replica and ready endpoint.",
       "CRDs extend Kubernetes. Expect cluster-scoped flavors and cluster queues, namespaced local queues and workloads. Locate resourceGroups.",
-      "Create unconstrained standard. Expect only a new resource class. ClusterQueue supplies quota. A flavor alone starts no Pods."
+      "Select virtual A100 nodes with nodeLabels. nodeTaints describes the scheduling constraint. Expect a new flavor with no Pod or quota until a queue uses it."
     ]
   }
 }

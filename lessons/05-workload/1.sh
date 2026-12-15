@@ -1,3 +1,3 @@
-kubectl apply -f /opt/kueue-labs/resources/training.yaml
-kubectl -n tenant-a get job training -o jsonpath="{.metadata.uid}"
-kubectl -n tenant-a get workloads.kueue.x-k8s.io -o yaml
+kubectl apply -f /opt/kueue-labs/resources/train.yaml
+kubectl get job train -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
+kubectl get workloads -n tenant-a -o json | jq '.items[].metadata.ownerReferences'

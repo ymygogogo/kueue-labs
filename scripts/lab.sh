@@ -16,9 +16,9 @@ waitfor(){
     sleep 2
   done
 }
-nodes(){
-  k get nodes -o json | jq -e '.items | length==2 and all(.[];any(.status.conditions[];.type=="Ready" and .status=="True"))' >/dev/null
-}
+source ./gpu.sh
+: "${kwok_version:?}"
+nodes(){ real_nodes; }
 verify(){
   local hash
   if [[ -s sha256 ]]; then hash=$(cat sha256)
@@ -36,13 +36,14 @@ fetch(){
   else verify manifests.yaml; fi
 }
 controller(){
-  k -n "$sys" get deployment "$deploy" -o json | jq -e --arg v "$version" '
+  k -n "$sys" get deployment "$deploy" -o json | jq -e --arg v "$version" --arg host "$(worker_host)" '
+    .spec.template.spec.nodeSelector["kubernetes.io/hostname"]==$host and
     any(.spec.template.spec.containers[]; .image|contains(":"+$v) and (split("@")[0]|endswith(":"+$v))) and
     .status.observedGeneration==.metadata.generation and .status.availableReplicas>=1' >/dev/null
 }
 webhook(){
   k -n "$sys" get endpointslices -o json | jq -e 'any(.items[];(.metadata.labels["kubernetes.io/service-name"]|contains("webhook")) and any(.endpoints[]?;.conditions.ready==true))' >/dev/null &&
-  sed '/namespace: tenant-a/d;s/suspend: true/suspend: false/;s/name: training/name: kueue-lab-dry-run/' resources/training.yaml |
+  sed '/namespace: tenant-a/d;s/suspend: true/suspend: false/;s/name: train$/name: kueue-lab-dry-run/' resources/train.yaml |
     k create --dry-run=server -n default -f - -o json | jq -e '.spec.suspend==true' >/dev/null
 }
 core(){
@@ -67,11 +68,18 @@ records(){
 deps(){ jq -r '.deps[]' course.json; }
 report(){
   local path source expected actual result='[]'
-  for path in manifests.yaml $(deps); do
-    source=KUEUE
-    if [[ $path != manifests.yaml ]]; then source=PREREQUISITE; path=resources/$path.yaml; fi
+  for path in controller.yaml stages.yaml nodes/ manifests.yaml $(deps); do
+    case $path in
+      manifests.yaml) source=KUEUE;;
+      controller.yaml|stages.yaml|nodes/) source=KWOK;;
+      *) source=PREREQUISITE; path=resources/$path.yaml;;
+    esac
     # Before the CRDs exist kubectl cannot even map a client-side dry run.
-    if [[ -f $path.json ]] && jq -e '.apiVersion|startswith("kueue.x-k8s.io/")' "$path.json" >/dev/null &&
+    if [[ $path == stages.yaml && -z $(k get crd stages.kwok.x-k8s.io --ignore-not-found -o name) ]]; then
+      expected=$(awk '/^kind: Stage$/{stage=1} stage && /^  name: /{print $2;stage=0}' stages.yaml |
+        jq -Rsc 'split("\n")|map(select(length>0)|{source:"KWOK",kind:"Stage",name:.,ns:"-"})')
+      actual='[]'
+    elif [[ -f $path.json ]] && jq -e '.apiVersion|startswith("kueue.x-k8s.io/")' "$path.json" >/dev/null &&
        [[ -z $(k get crd "$(jq -r '.kind|ascii_downcase' "$path.json")s.kueue.x-k8s.io" --ignore-not-found -o name) ]]; then
       expected=$(jq -c '[{source:"PREREQUISITE",kind,name:.metadata.name,ns:(.metadata.namespace//"-")}]' "$path.json")
       actual='[]'
@@ -99,7 +107,7 @@ report(){
     --json) echo "$result";;
     *) echo 'Source  Kind  Namespace  Name  Status'
        jq -r --arg filter "${1:-}" '.[]|select(
-       if $filter=="--system" then .source=="KUEUE" elif $filter=="--lab" then .source=="PREREQUISITE" or .source=="EXERCISE" or .source=="CONTROLLER"
+       if $filter=="--system" then .source=="KUEUE" or .source=="KWOK" elif $filter=="--lab" then .source=="PREREQUISITE" or .source=="EXERCISE" or .source=="CONTROLLER"
        elif $filter=="--crds" then .kind=="CustomResourceDefinition" else true end)
        |[.source,.kind,.ns,.name,.state]|@tsv' <<<"$result";;
   esac
@@ -119,15 +127,21 @@ install(){
   trap 'echo "Failed. Inspect $log then run lab retry"' ERR
   echo "Checking both nodes and target $version"
   nodes
+  case $1 in
+    all) setup_gpu all;;
+    kwok|stages|nodes) setup_gpu "$1"; return;;
+    *) kwok_ready; stages_ready; gpu_ready;;
+  esac
   echo "Verifying manifest $url"
   fetch
+  pin manifests.yaml kueue.yaml
   local x existing
   compatible
   if [[ $1 != deps ]]; then
     if core 2>/dev/null && report --json | jq -e 'all(.[]|select(.source=="KUEUE");.state!="Missing")' >/dev/null; then echo 'Reusing Kueue'
     else
-      echo 'kubectl apply --server-side -f manifests.yaml'
-      k apply --server-side -f manifests.yaml
+      echo 'kubectl apply --server-side -f kueue.yaml'
+      k apply --server-side -f kueue.yaml
     fi
   fi
   echo "[INFO] Waiting for controller and webhook"
@@ -149,6 +163,10 @@ install(){
 }
 case ${1:-help} in
   preflight)
+    if [[ ! -s real.json ]]; then
+      waitfor 180 baseline
+      baseline > real.json
+    fi
     waitfor 180 nodes
     k version -o json | jq -e '.serverVersion | .gitVersion, ((.minor|capture("^(?<n>[0-9]+)").n|tonumber)>=35)'
     k get nodes -o wide
@@ -157,26 +175,36 @@ case ${1:-help} in
       mv "before.$$" before
     fi;;
   plan)
-    echo 'Platform: two Kubernetes nodes. Tools in /opt/kueue-labs'
+    echo "Platform: two real nodes. KWOK $kwok_version controller, five Stages, four A100 and four H100 nodes (64 simulated GPUs). No containers run on virtual nodes."
+    echo "Tools in /opt/kueue-labs"
     k get nodes
     echo "Target Kueue $version · CRDs, RBAC, controller, webhook"
     k get deploy -n "$sys"
     jq -r '.en.plan' course.json
     echo 'Run lab install or follow manual steps. Details: lab plan --full'
-    if [[ ${2:-} == --full ]]; then fetch; report --plan; fi;;
+    if [[ ${2:-} == --full ]]; then prepare_kwok; fetch; report --plan; fi;;
   compatible) compatible;;
+  prepare) guard_nodes; prepare_kwok;;
+  prepare-kueue) verify manifests.yaml; pin manifests.yaml kueue.yaml;;
+  nodes) k get nodes -L nvidia.com/gpu.product,topology.kubernetes.io/zone,labs.kueue.dev/rack;;
+  gpu) gpu_table;;
+  jobs) k get jobs,workloads,pods -A -o wide;;
+  queues) k get clusterqueues,localqueues -A;;
+  job) shift; complete "$@";;
   fetch) fetch;;
   verify-manifest) path=${2:?file}; [[ $path == /* ]] || path=$OLDPWD/$path; verify "$path";;
   manifest) [[ ${2:-} == list ]]; path=${3:-manifests.yaml}; [[ $path == /* ]] || path=$OLDPWD/$path
     records KUEUE "$path" desired | jq -r '.[]|[.kind,.ns,.name]|@tsv';;
-  install) case ${2:-all} in all|deps|kueue) install "${2:-all}";; *) exit 2;; esac;;
+  install) case ${2:-all} in all|deps|kueue|kwok|stages|nodes) install "${2:-all}";; *) exit 2;; esac;;
   retry) install "$(cat last)";;
   logs) tail -100 "$log";;
-  inventory) fetch >&2; report "${2:-}";;
+  inventory) prepare_kwok >&2; fetch >&2; report "${2:-}";;
   version) echo "Target $version"; k version; k get deploy "$deploy" -n "$sys" -o jsonpath='{.spec.template.spec.containers[*].image}{"\n"}';;
-  status) k get nodes; k get pods -n "$sys"; k get clusterqueues,localqueues -A; k get clusterqueues -o json | jq -c '.items[]|{name:.metadata.name,resources:.spec.resourceGroups,reserved:.status.flavorsReservation,admitted:.status.flavorsUsage}'; core;;
+  status) gpu_table; k get nodes; kwok_ready; stages_ready; gpu_ready; k get pods -n "$sys"; k get clusterqueues,localqueues -A; k get clusterqueues -o json | jq -c '.items[]|{name:.metadata.name,resources:.spec.resourceGroups,reserved:.status.flavorsReservation,admitted:.status.flavorsUsage}'; core;;
   inspect)
     case ${2:-} in
+      kwok) k -n kube-system get deployment kwok-controller -o wide; k -n kube-system get cm kwok -o yaml;;
+      stages) k get stages.kwok.x-k8s.io -o yaml;;
       controller) k describe deploy "$deploy" -n "$sys";;
       webhook) k get svc,endpointslices -n "$sys"; k get mutatingwebhookconfigurations,validatingwebhookconfigurations;;
       crds) k api-resources --api-group=kueue.x-k8s.io;;
@@ -187,11 +215,16 @@ case ${1:-help} in
   check)
     case ${2:-} in
       webhook) webhook;;
+      base) real_nodes;;
+      kwok) waitfor 150 kwok_ready;;
+      stages) waitfor 45 stages_ready;;
+      nodes) waitfor 90 gpu_ready;;
       core) core;;
       *) if waitfor 15 ./check "${2:?step}"; then echo "[ OK ] Check passed"
          else "$0" hint "$2"; exit 1; fi;;
     esac;;
   hint) jq -r --arg s "${2:-environment}" '.en.hints[$s]//.en.plan' course.json;;
   *) echo 'Installation and diagnostics'
-     echo 'lab plan [--full] | install [kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N';;
+     echo 'lab nodes | gpu | jobs | queues | job complete NAME -n NAMESPACE | inspect kwok|stages'
+     echo 'lab plan [--full] | install [kwok|stages|nodes|kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N';;
 esac

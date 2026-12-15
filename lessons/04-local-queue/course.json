@@ -2,57 +2,58 @@
   "id": "04",
   "title": "LocalQueue",
   "deps": [
-    "standard",
-    "cq-a",
-    "cq-b"
+    "a100",
+    "h100",
+    "expanded",
+    "pool-b"
   ],
   "steps": [
-    "Routing",
-    "Isolation",
-    "Wrong label",
-    "Repair"
+    "Create two entry points",
+    "Compare the placements",
+    "Break tenant membership",
+    "Restore routing"
   ],
   "zh": {
-    "title": "LocalQueue 租户队列",
+    "title": "本地队列 LocalQueue",
+    "intro": "用 20 分钟给两个团队提供同名提交入口，定位租户路由故障。",
+    "plan": "预设两种型号和各 16 卡的独立集群队列，亲手创建命名空间及 LocalQueue。",
+    "finish": "审计命名空间标签和队列绑定的修改权限，配合 Kubernetes RBAC 使用 Kueue 策略。",
     "steps": [
-      "配置队列映射",
-      "验证租户隔离",
-      "模拟标签错误",
-      "恢复租户标签"
+      "创建两个入口",
+      "比较落点",
+      "模拟租户标签错误",
+      "恢复路由"
     ],
-    "plan": "准备 standard 和两个集群队列。练习创建租户及入口。",
-    "intro": "两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。",
-    "finish": "LocalQueue 定位资源池，namespaceSelector 筛选可用命名空间。生产用 RBAC 控制谁能改标签、队列和 Job。",
-    "hints": {
-      "1": "核对 Namespace 与映射。",
-      "2": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "3": "核对 kubectl get ns --show-labels。",
-      "4": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
-    },
     "body": [
-      "创建两个同名 LocalQueue。预期 spec.clusterQueue 各指向自己的池。",
-      "同名 Job 提交到不同命名空间。预期各池准入一个任务。",
-      "改变 B 的命名空间标签再提交 probe。剩余 300m 足够，但新任务不符合队列选择条件，预期挂起。",
-      "恢复租户标签，预期原 probe 获准，不用删除任务。"
-    ]
+      "LocalQueue 受命名空间约束。两队都使用 default，分别指向各自的 ClusterQueue。预期两个入口都处于 Active。",
+      "两个 Job 都没有指定型号，各申请 8 卡。选中的 Flavor 注入产品选择器。预期 A 落到 A100，B 落到 H100，独立计量。",
+      "修改命名空间标签，使其不再匹配 tenant-b-cq。已运行的 Job 保留准入。即便配额充足，新的一卡请求也会显示 Misconfigured。",
+      "只恢复标签，无需重新提交。原 test-b 应在 H100 上启动，B 使用 9 卡，A 仍占 8 卡。"
+    ],
+    "hints": {
+      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
+      "1": "检查 clusterQueue 名称和租户标签。",
+      "2": "对照 Workload 准入结果和 Pod 所在节点。",
+      "3": "读取 QuotaReserved 原因，用 kubectl get ns --show-labels 对照 namespaceSelector。",
+      "4": "若仍未恢复，检查 Workload 事件及 LocalQueue 状态。"
+    }
   },
   "en": {
-    "plan": "Prepare standard and two pools. Create tenants and entry points yourself.",
-    "intro": "Both teams want default. Test namespace routing and mislabeling in 20 minutes.",
-    "finish": "LocalQueue routes to a pool. namespaceSelector filters namespaces. Use RBAC to control who can edit labels, queues and Jobs.",
-    "hints": {
-      "1": "Check namespaces and mapping.",
-      "2": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "3": "Check kubectl get ns --show-labels.",
-      "4": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
-    },
+    "intro": "In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.",
+    "plan": "Prepare two flavors and independent 16-GPU queues. Create namespaces and LocalQueues yourself.",
+    "finish": "Audit who can change namespace labels and queue bindings. Use Kubernetes RBAC alongside Kueue policies.",
     "body": [
-      "Create two default queues. Expect each spec.clusterQueue to reference its own pool.",
-      "Submit identically named Jobs in separate namespaces. Expect one admission per pool.",
-      "Relabel B before submitting probe. Its 300m remaining budget suffices but the namespace fails selection. Expect suspension.",
-      "Restore the tenant label. Expect the original probe to be admitted without deletion."
-    ]
+      "A LocalQueue is namespaced. Both teams use default, each pointing to its own ClusterQueue. Expect two active entries.",
+      "Neither Job names a model. Each requests eight GPUs. The selected flavor injects the product selector. Expect A on A100 and B on H100 with independent usage.",
+      "Change the namespace label so it no longer matches tenant-b-cq. The running Job keeps its admission. The new one-card request reports Misconfigured despite spare quota.",
+      "Restore the label without resubmitting. Expect the same test-b Job to start on H100. Tenant B uses 9 GPUs while A remains at 8."
+    ],
+    "hints": {
+      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
+      "1": "Check clusterQueue names and tenant labels.",
+      "2": "Compare the Workload admission with the actual Pod node.",
+      "3": "Read the QuotaReserved reason and compare namespaceSelector with kubectl get ns --show-labels.",
+      "4": "Inspect Workload events and LocalQueue status if reconciliation stalls."
+    }
   }
 }

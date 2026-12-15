@@ -2,8 +2,8 @@ Inspect the plan first. **Missing** means an object needs to be created. **Prese
 
 Choose **one** installation path.
 
-- **A · Guided** — Install Kueue and the prerequisites, then skip to C.
-- **B · Manual** — Download the release, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
+- **A · Guided** — Install KWOK, the virtual nodes, Kueue and the prerequisites, then skip to C.
+- **B · Manual** — Install KWOK and its Stages, then create the nodes. Download Kueue, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
 
 CRDs register APIs. RBAC grants the controller access. The Deployment runs the controller and a Service routes webhook requests.
 

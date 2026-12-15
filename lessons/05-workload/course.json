@@ -3,57 +3,57 @@
   "title": "Job & Workload",
   "deps": [
     "a",
-    "standard",
-    "cq-a",
+    "a100",
+    "pool",
     "lq-a"
   ],
   "steps": [
-    "Submit",
-    "Admission",
-    "Execution",
-    "Release"
+    "Follow ownership",
+    "Trace admission",
+    "Locate the Pod",
+    "Simulate a successful exit"
   ],
   "zh": {
-    "title": "Job 与 Workload 生命周期",
+    "title": "任务与 Workload",
+    "intro": "用 15 分钟跟踪训练请求从提交到释放配额的全过程。",
+    "plan": "准备 tenant-a、gpu-a100、8 卡池和 default 队列。",
+    "finish": "用 UID 关联重试记录，分别核查准入、调度和完成。模拟成功仅能验证控制器行为。",
     "steps": [
-      "提交任务",
-      "检查准入",
-      "观察运行状态",
-      "释放配额"
+      "追踪对象归属",
+      "核对准入",
+      "定位运行节点",
+      "模拟成功退出"
     ],
-    "plan": "准备 tenant-a、standard、500m 配额和 default。练习提交 training。",
-    "intro": "用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。",
-    "finish": "排障顺序为队列标签、Workload Conditions、Job suspend、Pod Events。完成后核对配额回收，避免把准入延迟当作镜像拉取失败。",
-    "hints": {
-      "1": "核对队列标签和 UID。",
-      "2": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "3": "检查 kubectl -n tenant-a describe pods。",
-      "4": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
-    },
     "body": [
-      "队列标签选择 default。显式 suspend 避免提前运行。预期 Workload 的 ownerReferences UID 等于 Job UID。",
-      "QuotaReserved 表示预留，Admitted 表示检查通过。预期二者为 True，Job 解除挂起，记账 200m。",
-      "Job 控制器创建 Pod，调度器选节点。预期 Running，日志 Training。容器等待结束信号，便于慢慢观察。",
-      "写入结束标记让进程正常退出。预期 Job Complete、Workload Finished、预留及使用归零。"
-    ]
+      "提交带队列标签的暂停 Job。Kueue 创建 Workload，其 ownerReferences 中的 UID 等于 Job UID。首次查询时可能已经完成准入。",
+      "预期 QuotaReserved 和 Admitted 为 True，分配 gpu-a100，suspend 变为 false。即使绑定尚未完成，8 卡也已计入 tenant-a-cq。",
+      "调度器选中一台 A100 节点。action 标签为 hold 时，KWOK 维持 Running。这里没有实际训练进程或容器日志。",
+      "工具只给受管虚拟节点上归属该 Job 的运行中 Pod 加标签。预期 Pod Succeeded、Job Complete、Workload Finished，预留和准入用量均归零。"
+    ],
+    "hints": {
+      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
+      "1": "若 Workload 仍在创建，重复查询命令。",
+      "2": "用 lab inspect queues 核对队列标签和准入条件。",
+      "3": "查看 PodScheduled，用 lab nodes 对照实际绑定节点。",
+      "4": "若未完成，检查 pod-complete Stage 和 Job 事件。"
+    }
   },
   "en": {
-    "plan": "Prepare tenant-a, standard, 500m and default. Submit training yourself.",
-    "intro": "Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.",
-    "finish": "Check queue labels, Workload conditions, Job suspension and Pod events in order. Confirm release and distinguish admission delay from image pull failure.",
-    "hints": {
-      "1": "Check queue label and UID.",
-      "2": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "3": "Inspect kubectl -n tenant-a describe pods.",
-      "4": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
-    },
+    "intro": "Trace one training request from submission through quota release in 15 minutes.",
+    "plan": "Prepare tenant-a, gpu-a100, an 8-GPU pool and its default queue.",
+    "finish": "Use UIDs to correlate retries. Check admission, scheduling and completion separately. Simulated success proves controller behavior only.",
     "body": [
-      "The queue label selects default. Explicit suspension prevents early execution. Expect the Job UID in Workload ownerReferences.",
-      "QuotaReserved records reservation. Admitted records clearance. Expect both true, suspension lifted and 200m accounted.",
-      "The Job controller creates a Pod and the scheduler binds it. Expect Running and a Training log. The container waits for your completion signal.",
-      "Signal a clean exit. Expect Job Complete, Workload Finished and zero reserved and used quota."
-    ]
+      "Submit a suspended Job with the queue label. Kueue creates a Workload whose ownerReferences UID equals the Job UID. Admission can happen before the first read.",
+      "Expect QuotaReserved and Admitted to be True, gpu-a100 assigned and suspend false. The 8 GPUs count against tenant-a-cq even before binding.",
+      "The scheduler chooses one A100 node. KWOK reports Running while the action label is hold. There is no training process or container log to inspect.",
+      "The helper labels only matching running Pods on managed virtual nodes. Expect Pod Succeeded, Job Complete and Workload Finished. Both reserved and admitted GPU totals return to zero."
+    ],
+    "hints": {
+      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
+      "1": "Repeat the get commands if the Workload is still being created.",
+      "2": "Check queue labels and admission conditions with lab inspect queues.",
+      "3": "Read PodScheduled and compare the assigned node with lab nodes.",
+      "4": "Check the pod-complete Stage and Job events if the transition stalls."
+    }
   }
 }

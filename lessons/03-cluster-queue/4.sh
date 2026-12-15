@@ -1,3 +1,3 @@
-kubectl apply -f /opt/kueue-labs/resources/expand.yaml
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/expanded.yaml
+lab jobs
+lab status

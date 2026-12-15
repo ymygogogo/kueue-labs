@@ -26,6 +26,7 @@ sed '/^ln -sf/d' "$d/background.sh" | bash
 lab plan --full
 if lab check core; then exit 1; fi
 if [[ $MODE == manual ]]; then
+  bash -e templates/gpu.sh
   bash -e templates/manual.sh
   bash -e templates/apply.sh
   while read -r dep; do kubectl apply -f "$root/resources/$dep.yaml"; done < <(jq -r '.deps[]' "$src/course.json")
@@ -44,7 +45,7 @@ lab inventory --json | jq -e 'length>0 and all(.[];.state!="Missing")'
 bash "$d/environment/verify.sh"
 for f in "$src"/*.sh; do
   n=${f##*/}
-  if [[ $LAB:$n != 01:[12].sh && $LAB:$n != 05:[23].sh ]]; then
+  if [[ $LAB:$n != 00:1.sh && $LAB:$n != 02:1.sh && $LAB:$n != 01:[12].sh && $LAB:$n != 05:[23].sh ]]; then
     if (cd "$root" && ./check "${n%.sh}"); then echo "Premature pass $n"; exit 1; fi
   fi
   bash -e "$f"
@@ -54,3 +55,9 @@ for f in "$src"/*.sh; do
     if ((try==6)); then kubectl get events -A; exit 1; fi
   done
 done
+# The real CNI must stay healthy after virtual node creation.
+lab check environment
+kubectl get pods -n kube-system -l app=kindnet -o json | jq -e '
+  [.items[] | select(.spec.nodeName|startswith("klabs-"))] |
+  length==2 and all(.[]; .status.phase=="Running" and
+    all(.status.containerStatuses[]; .ready and .restartCount==0))'

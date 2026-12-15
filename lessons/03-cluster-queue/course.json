@@ -3,55 +3,61 @@
   "title": "ClusterQueue",
   "deps": [
     "a",
-    "standard"
+    "a100"
   ],
   "steps": [
-    "Pool",
-    "Reservation",
-    "Pending",
-    "Expand"
+    "Set an eight-GPU budget",
+    "Reserve six GPUs",
+    "Queue four more",
+    "Expand the pool",
+    "Release six cards"
   ],
   "zh": {
-    "title": "ClusterQueue 集群配额",
+    "title": "集群队列 ClusterQueue",
+    "intro": "用 20 分钟在集群仍有空闲卡时控制团队算力预算。",
+    "plan": "准备 tenant-a 和 gpu-a100，亲手创建 ClusterQueue。",
+    "finish": "队列用量反映准入需求。规划共享平台时，同时跟踪准入用量和已调度请求。",
     "steps": [
-      "创建配额池",
-      "观察配额预留",
-      "观察任务排队",
-      "增加配额"
+      "设置八卡预算",
+      "预留六卡",
+      "再申请四卡",
+      "扩容配额",
+      "释放六卡"
     ],
-    "plan": "准备 tenant-a 和 standard。练习创建配额池及任务。",
-    "intro": "训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。",
-    "finish": "配额按请求量记账。提高 nominalQuota 放宽租户预算，节点容量仍需单独规划。",
-    "hints": {
-      "1": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "2": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "3": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "4": "检查 lab inspect queues 的 Conditions 与 flavorsUsage。",
-      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
-    },
     "body": [
-      "resourceGroups 将 CPU 和内存关联到 standard。每个任务还需 16Mi 内存，128Mi 池让 CPU 成为本实验瓶颈。namespaceSelector 限制租户。预期 Active=True，nominalQuota 为 500m。",
-      "用 LocalQueue 接入队列。首个任务消耗 300m，预期预留量和准入用量相同。",
-      "剩余 200m，小于 300m。预期第二个 Job 保持 suspend，不能只根据没有 Pod 判断原因。",
-      "更新同一对象到 800m。预期无需重提 Job，两个任务合计使用 600m。"
-    ]
+      "namespaceSelector 匹配 tenant-a。资源组在同一 Flavor 下核算 CPU、内存与 GPU。预期 Active，GPU nominalQuota 为 8。",
+      "default LocalQueue 将 six 路由到 tenant-a-cq。准入后 flavorsReservation 和 flavorsUsage 都应记录 6 卡，剩余 2 卡。",
+      "4 卡超过剩余 2 卡。预期 WaitingForQuota，four 保持暂停且没有 Pod。增加空闲节点不会改变队列预算。",
+      "只把 GPU nominalQuota 提到 16。Kueue 自动重试 four，预期两个 Pod 都在运行，合计占用 10 卡。",
+      "触发 six 的完成 Stage，真实 Job 控制器记录成功。队列用量降至 4，four 继续运行。"
+    ],
+    "hints": {
+      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
+      "1": "查看 Active 条件和 Flavor 名称。",
+      "2": "用 lab queues 检查绑定并核对命名空间标签。",
+      "3": "若已经出现 Pod，核对当前配额及 six 是否还占有预留。",
+      "4": "先检查 generation 和条件，无需重复提交任务。",
+      "5": "检查 lab inspect stages 及 Workload 的 Finished 条件。"
+    }
   },
   "en": {
-    "plan": "Prepare tenant-a and standard. Create the quota pool and jobs yourself.",
-    "intro": "With a 500m budget, will the second 300m request start on an idle node? Test in 20 minutes.",
-    "finish": "Quota accounts for requests. Raising nominalQuota increases budget. Plan physical capacity separately.",
-    "hints": {
-      "1": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "2": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "3": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "4": "Inspect conditions and flavorsUsage with lab inspect queues.",
-      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
-    },
+    "intro": "Use 20 minutes to manage a team budget while the virtual cluster has spare capacity.",
+    "plan": "Prepare tenant-a and gpu-a100. Create the ClusterQueue yourself.",
+    "finish": "Queue usage measures admitted demand. Track both that demand and scheduled requests when sizing a shared platform.",
     "body": [
-      "resourceGroups maps CPU and memory to standard. With 16Mi per Job, the 128Mi budget keeps CPU as the bottleneck. namespaceSelector restricts tenants. Expect Active=True and 500m nominal quota.",
-      "Connect via LocalQueue. Expect 300m both reserved and admitted for the first job.",
-      "200m remains, below 300m. Expect a suspended second Job. Missing Pods alone cannot explain why.",
-      "Update the same object to 800m. Expect 600m in use without resubmission."
-    ]
+      "The namespaceSelector matches tenant-a. The resource group accounts for CPU, memory and GPUs under one flavor. Expect Active with nominalQuota 8 for GPUs.",
+      "The default LocalQueue routes six to tenant-a-cq. Expect 6 in both flavorsReservation and flavorsUsage after admission. The queue has 2 cards left.",
+      "Four exceeds the two remaining cards. Expect WaitingForQuota, a suspended Job and no Pod for four. Idle nodes cannot change the queue budget.",
+      "Raise only GPU nominalQuota to 16. Kueue retries four automatically. Expect two running Pods and 10 GPUs in use.",
+      "Trigger the completion Stage for six. The real Job controller records success and queue usage drops to 4 while four keeps running."
+    ],
+    "hints": {
+      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
+      "1": "Inspect Active conditions and check the flavor name.",
+      "2": "Inspect lab queues and check the namespace label.",
+      "3": "If a Pod appears check the active quota and whether six still holds a reservation.",
+      "4": "Compare generation and conditions before submitting any new job.",
+      "5": "Inspect lab inspect stages and the Workload Finished condition."
+    }
   }
 }

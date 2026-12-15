@@ -3,9 +3,9 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for f in resources/*.yaml .github/workflows/*.yaml; do yq eval '.' "$f" >/dev/null; done
-for f in scripts/*.sh tests/*.sh templates/{manual,apply,foreground}.sh lessons/*/*.sh; do bash -n "$f"; done
+for f in scripts/*.sh tests/*.sh templates/{manual,gpu,apply,foreground}.sh lessons/*/*.sh; do bash -n "$f"; done
 if command -v shellcheck >/dev/null; then
-  shellcheck -s bash -S warning scripts/*.sh tests/*.sh templates/{manual,apply,foreground}.sh lessons/*/*.sh
+  shellcheck -s bash -S warning scripts/*.sh tests/*.sh templates/{manual,gpu,apply,foreground}.sh lessons/*/*.sh
 else
   echo 'ShellCheck unavailable (NOT RUN)'
   [[ ${CI:-} != true ]]
@@ -43,7 +43,10 @@ for src in lessons/"${LAB:-}"*; do
     sed '1,/^base64 -d/d;/^ARCHIVE$/,$d' "$d/background.sh" | base64 -d | tar xz -C "$stage"
     cmp scripts/lab.sh "$stage/lab"
     cmp scripts/check.sh "$stage/check"
-    if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,course.json} "$d"/{foreground.sh,background.sh} "$src"/*.sh; then
+    cmp scripts/gpu.sh "$stage/gpu.sh"
+    [[ $(find "$stage/nodes" -name "*.yaml" | wc -l) == 8 ]]
+    for node in "$stage"/nodes/*.yaml; do yq -e '.status.capacity."nvidia.com/gpu" == "8"' "$node" >/dev/null; done
+    if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,gpu.sh,course.json} "$d"/{foreground.sh,background.sh} "$src"/*.sh; then
       echo "Expected English-only metadata and runtime files" >&2
       exit 1
     fi
@@ -57,7 +60,7 @@ for src in lessons/"${LAB:-}"*; do
       fi
       awk '/^```/{n++} /{{exec}}/ && !/^`.*`{{exec}}$/ {exit 1} END{if(n%2)exit 1}' "$f"
       if grep -Eq '\]\(([^h]|h[^t])' "$f"; then exit 1; fi
-      while read -r path; do cmp "resources/$path" "$stage/resources/$path"; done < <(sed -n 's|.*resources/\([a-z-]*.yaml\).*|\1|p' "$f")
+      while read -r path; do cmp "resources/$path" "$stage/resources/$path"; done < <(sed -n 's|.*resources/\([a-z0-9-]*.yaml\).*|\1|p' "$f")
     done
     for f in "$src"/*.sh; do
       i=${f##*/}

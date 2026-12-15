@@ -1,4 +1,4 @@
-kubectl -n tenant-a exec job/training -- touch /tmp/done
-kubectl -n tenant-a wait --for=condition=complete job/training --timeout=90s
-kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
-kubectl describe clusterqueue tenant-a-cq
+lab job complete train -n tenant-a
+kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
+lab jobs
+lab status

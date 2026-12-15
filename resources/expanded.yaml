@@ -7,11 +7,13 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu, memory]
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
       flavors:
-        - name: standard
+        - name: gpu-a100
           resources:
             - name: cpu
-              nominalQuota: 800m
+              nominalQuota: "128"
             - name: memory
-              nominalQuota: 128Mi
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "16"

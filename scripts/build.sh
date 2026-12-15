@@ -16,9 +16,9 @@ prose(){
       fi
       jq -r --arg l "$locale" '.[$l] | .intro,"",.plan' "$course"
       if [[ $locale == en ]]; then
-        printf '\n**Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.\n'
+        printf '\n**Lab** · Two real nodes run Kubernetes, KWOK and Kueue. Eight virtual nodes advertise 64 simulated GPUs. Pods on them run no containers.\n'
       else
-        printf '\n**实验环境** · 双节点 Kubernetes 集群，使用 CPU 请求模拟 GPU 配额，不提供真实 GPU。\n'
+        printf '\n**实验环境** · 两个真实节点运行 Kubernetes、KWOK 和 Kueue。8 个虚拟节点共声明 64 张模拟 GPU，虚拟节点上的 Pod 不执行容器。\n'
       fi;;
     environment) cat "templates/setup.$locale.md";;
     exercise)
@@ -48,7 +48,9 @@ for lesson in lessons/"${LAB:-}"*; do
   cp scripts/check.sh "$stage/check"
   chmod 755 "$stage"/{lab,check}
   if [[ -s templates/sha256 ]]; then cp templates/sha256 "$stage"; fi
-  cp resources/training.yaml "$stage/resources"
+  cp scripts/gpu.sh "$stage/"
+  bash scripts/render-nodes.sh "$stage/nodes"
+  cp resources/train.yaml "$stage/resources"
   for locale in en zh; do
     if [[ $locale == en ]]; then
       name=$slug
@@ -84,6 +86,7 @@ for lesson in lessons/"${LAB:-}"*; do
       prose environment
       printf '`lab plan --full`{{exec}}\n\n## A · %s\n\n`lab install`{{exec}}\n\n## B · %s\n' "$guided" "$manual"
       sed "s/\$(cat version)/$(cat templates/version)/g" templates/manual.sh > "$tmp/manual.sh"
+      code templates/gpu.sh
       code "$tmp/manual.sh"
       code templates/apply.sh
       while read -r dep; do
@@ -99,6 +102,11 @@ for lesson in lessons/"${LAB:-}"*; do
       step "$i"
       {
         prose exercise "$i"
+        if [[ $slug == 00-* && $i == 1 ]]; then
+          printf '\n```yaml\n'
+          cat "$stage/nodes/gpu-a100-01.yaml"
+          printf '```\n'
+        fi
         while read -r path; do
           cp "resources/$path.yaml" "$stage/resources"
           example "$path"
@@ -109,7 +117,7 @@ for lesson in lessons/"${LAB:-}"*; do
     done
     {
       prose finish
-      echo "[$reference](https://kueue.sigs.k8s.io/v0.21/docs/getting-started/quick-start/) · [API](https://kueue.sigs.k8s.io/docs/reference/kueue.v1beta2/)"
+      echo "[$reference](https://kueue.sigs.k8s.io/v0.21/docs/getting-started/quick-start/) · [KWOK](https://kwok.sigs.k8s.io/) · [API](https://kueue.sigs.k8s.io/docs/reference/kueue.v1beta2/)"
     } > "$out/finish.md"
     {
       cat templates/background.sh

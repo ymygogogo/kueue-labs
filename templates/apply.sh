@@ -1,7 +1,7 @@
 cd /opt/kueue-labs || exit 1
 lab compatible &&
-lab verify-manifest /opt/kueue-labs/manifests.yaml &&
-kubectl apply --server-side -f manifests.yaml &&
+lab prepare-kueue &&
+kubectl apply --server-side -f kueue.yaml &&
 kubectl wait -n kueue-system --for=condition=Available deployment/kueue-controller-manager --timeout=300s
 kubectl -n kueue-system get pods,svc,endpointslices
 kubectl get crd | grep kueue

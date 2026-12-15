@@ -1,0 +1,66 @@
+{
+  "id": "00",
+  "title": "Build a Virtual GPU Cluster",
+  "deps": [],
+  "steps": [
+    "Read the node map",
+    "Fill one machine",
+    "Request one more GPU",
+    "Watch the scheduler retry",
+    "Introduce a quota",
+    "Return all eight GPUs"
+  ],
+  "zh": {
+    "title": "搭建虚拟 GPU 集群",
+    "intro": "两台机器如何验证 64 卡平台的调度策略？用 25 分钟观察真实的调度决策和模拟的 Pod 状态变化。",
+    "plan": "安装 KWOK、Stage、虚拟节点和 Kueue。先测试普通 Pod，再亲手创建队列。",
+    "finish": "排查空闲卡无法使用的问题时，对照 PodScheduled 和 Workload Admitted。CUDA、吞吐和驱动测试仍需真实硬件。",
+    "steps": [
+      "读懂节点分布",
+      "占满一台机器",
+      "再申请一张卡",
+      "观察调度重试",
+      "引入队列配额",
+      "归还八张卡"
+    ],
+    "body": [
+      "两个可用区、四个机架里各有一组节点，全局共 4 台 A100 和 4 台 H100，每台声明 8 卡。KWOK 根据注解接管虚拟节点，通过 Stage 更新状态。NoSchedule 污点隔离普通 Pod，宽泛容忍污点的系统 DaemonSet 仍可能出现。",
+      "不进队列的 Pod 用 hostname 锁定 gpu-a100-01，toleration 允许它落到带污点的节点。预期 Running，该节点被请求 8 卡。调度器完成绑定，KWOK 上报状态，sleep 不会实际执行。",
+      "其余节点还有 56 卡，但 extra 只能选择已满的节点。预期 Pending，FailedScheduling 事件中出现 Insufficient nvidia.com/gpu。",
+      "删除大 Pod 后，调度器因资源释放而重试。原来的 extra 应绑定到 gpu-a100-01，该节点剩 7 卡。",
+      "删除 extra。通过命名空间队列把 train 送入 8 卡 A100 池。Kueue 选定 Flavor 并恢复 Job。对照预留的 8 卡和 Pod 的实际绑定。",
+      "将运行中 Pod 的 action 标签从 hold 改成 complete。KWOK Stage 上报成功，Job 控制器标记 Complete，Kueue 归还全部 8 卡。用这种模拟退出方式测试策略。"
+    ],
+    "hints": {
+      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
+      "1": "若节点一直未就绪，用 lab inspect kwok 和 lab inspect stages 查看接管范围和规则。",
+      "2": "用 kubectl describe pod full 区分选择器和污点问题。",
+      "3": "等首次调度后再看 describe，核对两个 Pod 的 hostname。",
+      "4": "检查 full 是否仍在终止，并查看近期事件。",
+      "5": "若任务暂停，用 lab queues 检查 Active 并 describe Workload。",
+      "6": "确认 Running 后再执行。若没有结束，用 lab inspect stages 核对规则。"
+    }
+  },
+  "en": {
+    "intro": "Can a team test a 64-GPU platform on two machines? In 25 minutes, observe real scheduling decisions and simulated Pod transitions.",
+    "plan": "Install KWOK, its Stages, virtual nodes and Kueue. Create the queues yourself after testing raw Pods.",
+    "finish": "Compare PodScheduled with Workload Admitted when capacity looks idle. Use hardware for CUDA, throughput and driver tests.",
+    "body": [
+      "Expect four A100 and four H100 nodes across two zones and four racks. Each advertises 8 GPUs. KWOK watches annotated nodes and writes status using Stages. A NoSchedule taint keeps ordinary Pods away. System DaemonSets with broad tolerations may still appear.",
+      "The hostname selector pins this unqueued Pod to gpu-a100-01. Its toleration allows placement. Expect Running and 8 GPUs requested on that node. The scheduler binds the Pod and KWOK reports its state without starting sleep.",
+      "Even with 56 GPUs free elsewhere, the extra Pod can only use the full node. Expect Pending and FailedScheduling with Insufficient nvidia.com/gpu.",
+      "Delete the large Pod. The same extra Pod should bind to gpu-a100-01 and leave seven cards free there. Scheduling reacts to freed resources.",
+      "Remove extra. Route train through the namespace queue to an 8-GPU A100 pool. Kueue matches the flavor and resumes the Job. Compare the 8 reserved GPUs with the Pod binding.",
+      "Change the running Pod’s action label from hold to complete. The KWOK Stage reports success, the Job controller marks Complete and Kueue releases all 8 GPUs. This models an exit for policy testing."
+    ],
+    "hints": {
+      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
+      "1": "Check lab inspect kwok and lab inspect stages if a node stays NotReady.",
+      "2": "Inspect kubectl describe pod full for selector or taint failures.",
+      "3": "Repeat describe after the first scheduling attempt. Check the hostname on both Pods.",
+      "4": "Check whether full is still terminating and inspect recent events.",
+      "5": "Check lab queues for Active and describe the Workload if suspended.",
+      "6": "Wait for Running before issuing the command. Inspect lab inspect stages if it stalls."
+    }
+  }
+}

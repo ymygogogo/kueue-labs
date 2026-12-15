@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: ['01','02','03','04','05']
+        lab: ['00','01','02','03','04','05']
         mode: [manual, auto]
     steps:
       - uses: actions/checkout@v4
