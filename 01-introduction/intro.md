@@ -1,22 +1,22 @@
-训练任务同时提交时，谁来控制准入？用 15 分钟追踪 API 和控制器。建议首次手动安装。
+<details name="language">
+<summary>简体中文</summary>
 
-<details>
-<summary>English</summary>
+多个训练任务同时提交时，哪些能先启动？用 15 分钟跟踪一次请求，了解 Kueue 的 API 和控制器如何协作。
 
-Who admits concurrent training jobs? Trace the API and controller in 15 minutes. Try manual installation first.
-
-</details>
 仅安装 Kueue，练习中创建 standard。
 
-<details>
+**实验环境** · 双节点 Kubernetes 集群，使用 CPU 请求模拟 GPU 配额，不提供真实 GPU。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
+
+When several training jobs arrive together, which ones can start? In 15 minutes, trace how Kueue handles a request, from the API to the controller.
 
 Install Kueue only. Create standard later.
 
+**Lab** · Two Kubernetes nodes. CPU requests simulate GPU quotas. No GPUs are attached.
+
 </details>
-CPU 模拟算力配额，不提供 GPU。折叠区查看英文，终端语言独立切换。
-CPU simulates quota only. Expand English inline. Switch terminal messages independently.
 
-`lab lang en`{{exec}}
-
-`lab lang zh`{{exec}}

@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 创建两个同名 LocalQueue。预期 spec.clusterQueue 各指向自己的池。
 
-<details>
+**排查建议**
+
+核对 Namespace 与映射。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 Create two default queues. Expect each spec.clusterQueue to reference its own pool.
 
+**Troubleshooting**
+
+Check namespaces and mapping.
+
 </details>
+
 
 **a**
 
@@ -61,15 +75,4 @@ kubectl apply -f /opt/kueue-labs/resources/lq-b.yaml
 kubectl get localqueues -A
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 1`{{exec}}
-
-核对 Namespace 与映射。
-
-<details>
-<summary>English</summary>
-
-Check namespaces and mapping.
-
-</details>

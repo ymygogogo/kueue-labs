@@ -1,6 +1,6 @@
 {
-  "title": "05. 任务生命周期 | Job & Workload",
-  "description": "用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。 Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.",
+  "title": "05. Job & Workload",
+  "description": "Trace a training request through quota release in 20 minutes. Compare Job, Workload and Pod state.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -12,27 +12,27 @@
     },
     "steps": [
       {
-        "title": "准备环境 | Environment",
+        "title": "Environment setup",
         "text": "environment/text.md",
         "verify": "environment/verify.sh"
       },
       {
-        "title": "提交 | Submit",
+        "title": "Submit",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "准入 | Admission",
+        "title": "Admission",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "运行 | Execution",
+        "title": "Execution",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "释放 | Release",
+        "title": "Release",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       }

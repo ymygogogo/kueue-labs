@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 同名 Job 提交到不同命名空间。预期各池准入一个任务。
 
-<details>
+**排查建议**
+
+检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 Submit identically named Jobs in separate namespaces. Expect one admission per pool.
 
+**Troubleshooting**
+
+Inspect conditions and flavorsUsage with lab inspect queues.
+
 </details>
+
 
 **training**
 
@@ -61,15 +75,4 @@ kubectl apply -f /opt/kueue-labs/resources/team-b.yaml
 kubectl get workloads.kueue.x-k8s.io -A -o wide
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 2`{{exec}}
-
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
-
-<details>
-<summary>English</summary>
-
-Inspect conditions and flavorsUsage with lab inspect queues.
-
-</details>

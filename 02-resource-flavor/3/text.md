@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 为 gpu-a100 配置 500m 配额，default 指向该池。提交 200m，预期 Pod 在 Worker 运行。
 
-<details>
+**排查建议**
+
+查看 Pod 事件。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 Route default to a 500m gpu-a100 pool. Submit 200m and expect a running Pod on the worker.
 
+**Troubleshooting**
+
+Inspect Pod events.
+
 </details>
+
 
 **cq-gpu**
 
@@ -72,15 +86,4 @@ kubectl apply -f /opt/kueue-labs/resources/training.yaml
 kubectl -n tenant-a get workloads.kueue.x-k8s.io,pods -o wide
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 3`{{exec}}
-
-查看 Pod 事件。
-
-<details>
-<summary>English</summary>
-
-Inspect Pod events.
-
-</details>

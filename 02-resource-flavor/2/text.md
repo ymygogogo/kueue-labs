@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 nodeLabels 定义要注入的选择条件。预期 gpu-a100 指向 a100。
 
-<details>
+**排查建议**
+
+检查键名拼写。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 nodeLabels defines the selector to inject. Expect gpu-a100 to reference a100.
 
+**Troubleshooting**
+
+Check label spelling.
+
 </details>
+
 
 **gpu**
 
@@ -24,15 +38,4 @@ kubectl apply -f /opt/kueue-labs/resources/gpu.yaml
 kubectl get resourceflavor gpu-a100 -o yaml
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 2`{{exec}}
-
-检查键名拼写。
-
-<details>
-<summary>English</summary>
-
-Check label spelling.
-
-</details>

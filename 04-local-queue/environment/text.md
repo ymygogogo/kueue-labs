@@ -1,38 +1,42 @@
-# 环境准备 / Environment setup
+<details name="language">
+<summary>简体中文</summary>
 
-双节点集群已由平台提供。后台只检查节点并准备工具。先查看计划，Missing 为待创建，Present 仅代表存在。点击下面的命令块执行。
+先查看安装计划。**Missing** 表示待创建，**Present** 仅表示对象存在。
 
-<details>
+选择**一种**安装方式。
+
+- **A · 一键安装** — 安装 Kueue 和本章依赖，完成后直接跳到 C。
+- **B · 手动安装** — 下载清单，核验 SHA-256 并查看各类对象数量。按顺序应用安装清单和本章依赖。
+
+CRD 注册 API，RBAC 授予控制器权限，Deployment 运行控制器，Service 转发 Webhook 请求。
+
+**C · 验证** — 预期控制器可用、Webhook 就绪，已配置的队列为 Active。若 CHECK 失败，运行 `lab inspect webhook` 检查后端，等待状态更新后重试。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
-The platform supplies two nodes. Bootstrap checks them and stages tools only. Inspect the plan first. Missing means absent, Present does not imply healthy. Click a command block to run it.
+Inspect the plan first. **Missing** means an object needs to be created. **Present** only confirms it exists.
+
+Choose **one** installation path.
+
+- **A · Guided** — Install Kueue and the prerequisites, then skip to C.
+- **B · Manual** — Download the release, verify SHA-256 and review the object counts. Apply the manifest and any chapter resources in order.
+
+CRDs register APIs. RBAC grants the controller access. The Deployment runs the controller and a Service routes webhook requests.
+
+**C · Verify** — Expect an available controller, a ready webhook and active queues where configured. If CHECK fails, inspect the endpoints with `lab inspect webhook` and retry after reconciliation.
 
 </details>
 
-```
-kubectl get nodes -o wide
-kubectl get namespaces
-lab plan --full
-```{{exec}}
+`lab plan --full`{{exec}}
 
-## A · 一键安装 / Guided install
+## A · Guided install
 
-首次学习建议跳到 B。选择 A 后直接去 C。 / First time? Try B. After A skip to C.
+`lab install`{{exec}}
 
-```
-lab install
-```{{exec}}
-
-## B · 手动安装 / Manual installation
-
-1. 下载固定版本并核验 SHA-256，按类型统计。CRD 注册 API，RBAC 授予服务账号权限，Deployment 管理控制器，Service 连接 Webhook。
-
-<details>
-<summary>English</summary>
-
-Download the pinned release, verify SHA-256 and count objects by kind. CRDs register APIs, RBAC grants access to service accounts, the Deployment manages the controller and a Service routes webhook requests.
-
-</details>
+## B · Manual install
 
 ```
 cd /opt/kueue-labs || exit 1
@@ -41,8 +45,6 @@ lab verify-manifest /opt/kueue-labs/manual.yaml &&
 grep '^kind:' manual.yaml | sort | uniq -c &&
 mv manual.yaml manifests.yaml
 ```{{exec}}
-2. 服务端应用清单并等待控制器。检查就绪后端和模拟请求，失败时检查 lab inspect webhook。
-Apply server-side and wait. Check ready endpoints and a dry-run request. On failure inspect lab inspect webhook.
 
 ```
 cd /opt/kueue-labs || exit 1
@@ -118,9 +120,7 @@ spec:
 ```
 
 `kubectl apply -f /opt/kueue-labs/resources/cq-b.yaml`{{exec}}
-## C · 检查安装结果 / Inspect installation
-确认 Controller 可用、Webhook 就绪和队列 Active。未收敛时稍后重新 CHECK。
-Expect an available controller, ready webhook and active queues where applicable. Retry CHECK after reconciliation.
+## C · Verify
 
 ```
 lab inventory

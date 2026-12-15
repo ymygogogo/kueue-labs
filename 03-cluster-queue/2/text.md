@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 用 LocalQueue 接入队列。首个任务消耗 300m，预期预留量和准入用量相同。
 
-<details>
+**排查建议**
+
+检查 lab inspect queues 的 Conditions 与 flavorsUsage。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 Connect via LocalQueue. Expect 300m both reserved and admitted for the first job.
 
+**Troubleshooting**
+
+Inspect conditions and flavorsUsage with lab inspect queues.
+
 </details>
+
 
 **lq-a**
 
@@ -50,15 +64,4 @@ kubectl -n tenant-a get jobs,workloads.kueue.x-k8s.io,pods
 kubectl describe clusterqueue tenant-a-cq
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 2`{{exec}}
-
-检查 lab inspect queues 的 Conditions 与 flavorsUsage。
-
-<details>
-<summary>English</summary>
-
-Inspect conditions and flavorsUsage with lab inspect queues.
-
-</details>

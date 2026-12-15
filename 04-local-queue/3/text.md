@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 改变 B 的命名空间标签再提交 probe。剩余 300m 足够，但新任务不符合队列选择条件，预期挂起。
 
-<details>
+**排查建议**
+
+核对 kubectl get ns --show-labels。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 Relabel B before submitting probe. Its 300m remaining budget suffices but the namespace fails selection. Expect suspension.
 
+**Troubleshooting**
+
+Check kubectl get ns --show-labels.
+
 </details>
+
 
 **probe-b**
 
@@ -37,15 +51,4 @@ kubectl apply -f /opt/kueue-labs/resources/probe-b.yaml
 kubectl -n tenant-b describe workloads.kueue.x-k8s.io
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 3`{{exec}}
-
-核对 kubectl get ns --show-labels。
-
-<details>
-<summary>English</summary>
-
-Check kubectl get ns --show-labels.
-
-</details>

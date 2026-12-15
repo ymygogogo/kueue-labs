@@ -1,11 +1,25 @@
+<details name="language">
+<summary>简体中文</summary>
+
 队列标签选择 default。显式 suspend 避免提前运行。预期 Workload 的 ownerReferences UID 等于 Job UID。
 
-<details>
+**排查建议**
+
+核对队列标签和 UID。
+
+</details>
+
+<details name="language" open>
 <summary>English</summary>
 
 The queue label selects default. Explicit suspension prevents early execution. Expect the Job UID in Workload ownerReferences.
 
+**Troubleshooting**
+
+Check queue label and UID.
+
 </details>
+
 
 **training**
 
@@ -37,15 +51,4 @@ kubectl -n tenant-a get job training -o jsonpath="{.metadata.uid}"
 kubectl -n tenant-a get workloads.kueue.x-k8s.io -o yaml
 ```{{exec}}
 
-### 验证与排查 / Check and troubleshoot
-
 `lab check 1`{{exec}}
-
-核对队列标签和 UID。
-
-<details>
-<summary>English</summary>
-
-Check queue label and UID.
-
-</details>

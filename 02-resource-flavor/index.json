@@ -1,6 +1,6 @@
 {
-  "title": "02. 资源分类 | ResourceFlavor",
-  "description": "用 20 分钟模拟 A100 与 H100 分池，复现有配额却无法调度的训练任务。 Model A100 and H100 pools and reproduce a scheduling failure despite quota in 20 minutes.",
+  "title": "02. ResourceFlavor",
+  "description": "Model A100 and H100 pools and reproduce a scheduling failure despite quota in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -12,32 +12,32 @@
     },
     "steps": [
       {
-        "title": "准备环境 | Environment",
+        "title": "Environment setup",
         "text": "environment/text.md",
         "verify": "environment/verify.sh"
       },
       {
-        "title": "节点 | Worker",
+        "title": "Worker",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "型号 | Flavor",
+        "title": "Flavor",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "匹配 | Match",
+        "title": "Match",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "错配 | Mismatch",
+        "title": "Mismatch",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "恢复 | Recover",
+        "title": "Recover",
         "text": "5/text.md",
         "verify": "5/verify.sh"
       }
