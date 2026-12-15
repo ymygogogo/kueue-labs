@@ -2,7 +2,7 @@
 
 <p align="center"><strong>中文</strong> | <a href="./README.md">English</a></p>
 
-> 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 15～25 分钟，无需自备集群。
+> 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 20～30 分钟，无需自备集群。
 
 [在 Killercoda 查看全部课程](https://killercoda.com/ymygogogo)
 
@@ -11,7 +11,7 @@
 | 课程 | 动手验证 |
 |---|---|
 | [00 虚拟 GPU 集群](https://killercoda.com/ymygogogo/scenario/00-virtual-gpu-cluster-zh) | 单机八卡占满、调度重试、任务完成和配额归还 |
-| [01 Kueue 入门](https://killercoda.com/ymygogogo/scenario/01-introduction-zh) | 认识 Controller、Webhook、CRD，创建首个 Flavor |
+| [01 Kueue 入门](https://killercoda.com/ymygogogo/scenario/01-introduction-zh) | 搭建八卡队列，观察第二个任务排队、自动恢复和配额归还 |
 | [02 资源类型 ResourceFlavor](https://killercoda.com/ymygogogo/scenario/02-resource-flavor-zh) | 对照 A100、H100，用单 Pod 请求 9 卡观察准入后调度失败 |
 | [03 集群队列 ClusterQueue](https://killercoda.com/ymygogogo/scenario/03-cluster-queue-zh) | 8 卡池接收 6 卡和 4 卡请求，扩至 16 卡后核对用量从 10 降到 4 |
 | [04 本地队列 LocalQueue](https://killercoda.com/ymygogogo/scenario/04-local-queue-zh) | 两个租户的同名队列，错误标签与恢复 |

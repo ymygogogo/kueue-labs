@@ -15,7 +15,7 @@
   ],
   "zh": {
     "title": "任务与 Workload",
-    "intro": "用 15 分钟跟踪训练请求从提交到释放配额的全过程。",
+    "intro": "同名训练任务重建后，哪条 Workload 记录属于本次运行？用 20 分钟跟踪 UID、准入、节点绑定和配额释放。",
     "plan": "准备 tenant-a、gpu-a100、8 卡池和 default 队列。",
     "finish": "用 UID 关联重试记录，分别核查准入、调度和完成。模拟成功仅能验证控制器行为。",
     "steps": [
@@ -36,10 +36,20 @@
       "2": "用 lab inspect queues 核对队列标签和准入条件。",
       "3": "查看 PodScheduled，用 lab nodes 对照实际绑定节点。",
       "4": "若未完成，检查 pod-complete Stage 和 Job 事件。"
-    }
+    },
+    "expected": [
+      "Job UID 与 Workload 的 ownerReferences 中的 UID 一致。",
+      "Admitted=True，suspend=false，预留 8 卡。",
+      "PodScheduled=True，运行在一台 gpu-a100-0x 节点上。",
+      "Pod 成功退出，Job 为 Complete，Workload 为 Finished，用量归零。"
+    ],
+    "questions": [
+      "为什么排查同名重建任务时必须核对 UID？",
+      "哪个完成条件提示配额已释放？用哪个计数器复核？"
+    ]
   },
   "en": {
-    "intro": "Trace one training request from submission through quota release in 15 minutes.",
+    "intro": "After a training Job is recreated, which Workload belongs to this run? Trace its UID, admission, node binding and quota release in 20 minutes.",
     "plan": "Prepare tenant-a, gpu-a100, an 8-GPU pool and its default queue.",
     "finish": "Use UIDs to correlate retries. Check admission, scheduling and completion separately. Simulated success proves controller behavior only.",
     "body": [
@@ -54,6 +64,22 @@
       "2": "Check queue labels and admission conditions with lab inspect queues.",
       "3": "Read PodScheduled and compare the assigned node with lab nodes.",
       "4": "Check the pod-complete Stage and Job events if the transition stalls."
-    }
-  }
+    },
+    "expected": [
+      "Job UID matches the UID of the Workload owner.",
+      "Admitted=True · suspend=false · 8 GPUs reserved",
+      "PodScheduled=True · Running on gpu-a100-0x",
+      "Pod Succeeded → Job Complete → Workload Finished · usage 0"
+    ],
+    "questions": [
+      "Why use a UID when two Jobs have the same name over time?",
+      "Which condition proves quota release and which counter confirms it?"
+    ]
+  },
+  "diagram": "Job UID → Workload ownerReferences\nAdmitted → Running → Finished",
+  "recap": [
+    1,
+    2,
+    4
+  ]
 }

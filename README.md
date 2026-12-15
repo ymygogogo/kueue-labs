@@ -2,7 +2,7 @@
 
 <p align="center"><a href="./README.zh-CN.md">中文</a> | <strong>English</strong></p>
 
-> Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 15–25 minutes. Killercoda provides the cluster.
+> Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 20–30 minutes. Killercoda provides the cluster.
 
 [Browse all labs on Killercoda](https://killercoda.com/ymygogogo)
 
@@ -11,7 +11,7 @@ Select a lesson to open it in English. Choose your language before starting. Eac
 | Lab | What you’ll test |
 |---|---|
 | [00 Virtual GPU Cluster](https://killercoda.com/ymygogogo/scenario/00-virtual-gpu-cluster) | Fill an eight-GPU node, watch scheduling retry and release quota when a Job finishes. |
-| [01 Introduction](https://killercoda.com/ymygogogo/scenario/01-introduction) | Inspect the controller, webhook and CRDs, then create a ResourceFlavor. |
+| [01 Introduction](https://killercoda.com/ymygogogo/scenario/01-introduction) | Build an eight-GPU queue and watch a waiting Job start automatically when quota returns. |
 | [02 ResourceFlavor](https://killercoda.com/ymygogogo/scenario/02-resource-flavor) | Compare A100 and H100 placement. Find out why an admitted nine-GPU Pod stays Pending. |
 | [03 ClusterQueue](https://killercoda.com/ymygogogo/scenario/03-cluster-queue) | Submit six- and four-GPU Jobs to an eight-GPU queue. Raise the quota to 16 and track usage as it drops from 10 to 4. |
 | [04 LocalQueue](https://killercoda.com/ymygogogo/scenario/04-local-queue) | Route two teams through queues with the same name. Diagnose and fix a namespace label mismatch. |

@@ -8,49 +8,83 @@
     "Compare node pools",
     "Describe the models",
     "Route two jobs",
-    "Diagnose an oversized Pod"
+    "Diagnose an oversized Pod",
+    "Right-size the request"
   ],
   "zh": {
     "title": "资源类型 ResourceFlavor",
-    "intro": "用 20 分钟对照两种 GPU 型号，定位一个获得准入却无法运行的任务。",
+    "intro": "平台显示任务已准入，训练却迟迟没开始。用 20 分钟对照两种 GPU 型号，找出单机瓶颈并修正请求。",
     "plan": "准备 tenant-a，练习中配置两种 Flavor 和配额。",
     "finish": "设计训练任务时同时核对单机容量与池配额。生产中可将分布式训练拆分到多个兼容的 Worker。",
     "steps": [
       "对照节点池",
       "描述型号约束",
       "按型号分流",
-      "定位单机容量不足"
+      "定位单机容量不足",
+      "修正单机请求"
     ],
     "body": [
       "产品标签区分两种池。每种型号共 32 卡，单机上限 8 卡。调度器根据可分配量和已有请求判断余量。",
       "两种 Flavor 都限定虚拟节点，产品标签各不相同。nodeTaints 让 Kueue 在准入前评估容忍条件。预期出现两个 ResourceFlavor。",
       "每种 Flavor 获得 16 卡配额。两个 Job 各申请两卡，用选择器指定产品。预期 podSetAssignments 分别为 gpu-a100 和 gpu-h100，Pod 各自绑定到对应型号。",
-      "A100 池还剩 14 卡。单 Pod 申请 9 卡能通过准入，但单机放不下。预期 Pod 为 Pending，事件出现 Insufficient nvidia.com/gpu。对照队列已用的 13 卡与已绑定的 4 卡。"
+      "A100 池还剩 14 卡。单 Pod 申请 9 卡能通过准入，但单机放不下。预期 Pod 为 Pending，事件出现 Insufficient nvidia.com/gpu。对照队列已用的 13 卡与已绑定的 4 卡。",
+      "撤回 nine，再提交一个八卡 Job。队列优先尝试列表中的 gpu-a100。保留前两个任务，再次对照准入用量与节点请求量。"
     ],
     "hints": {
       "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
       "1": "用 kubectl describe node gpu-h100-01 检查单机可分配量。",
       "2": "逐字对照节点上的 NVIDIA-A100 和 NVIDIA-H100 标签。",
       "3": "检查 LocalQueue，对照 Pod 容忍条件与节点污点。",
-      "4": "Pod 出现后再次执行 describe。若 Job 暂停，先看 Workload 条件。"
-    }
+      "4": "Pod 出现后再次执行 describe。若 Job 暂停，先看 Workload 条件。",
+      "5": "等待旧 Workload 消失，检查是否仍有整台 A100 空闲。"
+    },
+    "expected": [
+      "A100 和 H100 各 4 台，单机 8 卡。",
+      "两个 Flavor 声明相同污点，产品标签不同。",
+      "on-a 在 A100，on-h 在 H100，共绑定 4 卡。",
+      "nine 已准入，Pod 仍为 Pending。准入用量 13 卡，实际绑定 4 卡。",
+      "train 在 A100 上运行。准入用量与已绑定量都为 12 卡。"
+    ],
+    "questions": [
+      "为什么还没找到合适节点，nine 就能获得准入？",
+      "配额翻倍能让九卡单 Pod 放得下吗？"
+    ]
   },
   "en": {
-    "intro": "Compare two GPU models and diagnose a job that was admitted but cannot run in this 20-minute lab.",
+    "intro": "An admitted training Job never starts. Compare two GPU models, find the node limit and correct the request in 20 minutes.",
     "plan": "Prepare tenant-a. Define both flavors and their quotas during the exercise.",
     "finish": "Size single-Pod requests against node capacity as well as pool quota. In production, split a distributed job across compatible workers.",
     "body": [
       "A product label distinguishes the two pools. Expect 32 GPUs per model, with at most 8 per node. Scheduling uses allocatable capacity and requests.",
       "Both flavors select virtual nodes with different product labels. nodeTaints lets Kueue evaluate tolerations before admission. Expect two ResourceFlavors.",
       "Each flavor gets 16 GPUs. Both Jobs request two cards with explicit product selectors. Expect gpu-a100 and gpu-h100 in podSetAssignments, with each Pod bound to its matching node type.",
-      "The A100 pool has 14 cards left. A single request for 9 fits its quota and becomes Admitted. No individual node has 9 GPUs. Expect Pending and an Insufficient nvidia.com/gpu event. Compare 13 GPUs of queue usage with 4 bound GPUs."
+      "The A100 pool has 14 cards left. A single request for 9 fits its quota and becomes Admitted. No individual node has 9 GPUs. Expect Pending and an Insufficient nvidia.com/gpu event. Compare 13 GPUs of queue usage with 4 bound GPUs.",
+      "Withdraw nine, then submit an eight-GPU Job. The ClusterQueue tries gpu-a100 first. With the other two Jobs still running, compare admitted usage and bound requests again."
     ],
     "hints": {
       "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
       "1": "Check allocatable on a single node with kubectl describe node gpu-h100-01.",
       "2": "Compare the exact spelling of NVIDIA-A100 and NVIDIA-H100 with node labels.",
       "3": "Check the LocalQueue and compare Pod tolerations with node taints.",
-      "4": "Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first."
-    }
-  }
+      "4": "Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first.",
+      "5": "Wait for the old Workload to disappear and check that an A100 node still has eight free GPUs."
+    },
+    "expected": [
+      "4 A100 + 4 H100 · 8 GPUs per node",
+      "gpu-a100 and gpu-h100 share a taint and select different products.",
+      "on-a → A100 · on-h → H100 · 4 GPUs bound",
+      "nine → Admitted=True · Pod Pending · 13 admitted vs 4 bound",
+      "train → Running on A100 · 12 admitted and 12 bound"
+    ],
+    "questions": [
+      "Why could Kueue admit nine before the scheduler found a node?",
+      "Would doubling the quota make a single nine-GPU Pod fit?"
+    ]
+  },
+  "diagram": "nodeLabels → Flavor → admission\nPod → node capacity → binding",
+  "recap": [
+    3,
+    4,
+    5
+  ]
 }

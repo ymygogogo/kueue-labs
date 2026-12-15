@@ -38,7 +38,18 @@
       "3": "若已经出现 Pod，核对当前配额及 six 是否还占有预留。",
       "4": "先检查 generation 和条件，无需重复提交任务。",
       "5": "检查 lab inspect stages 及 Workload 的 Finished 条件。"
-    }
+    },
+    "expected": [
+      "tenant-a-cq 已激活，GPU 配额为 8。",
+      "six 已准入，预留和已用均为 6 卡。",
+      "four 等待配额，剩余 2 卡。",
+      "两个任务都在运行，已用 10/16 卡。",
+      "six 已完成，four 仍在运行，已用 4/16 卡。"
+    ],
+    "questions": [
+      "除了扩容配额，还有什么办法让 four 启动？",
+      "扩大队列配额会增加节点吗？"
+    ]
   },
   "en": {
     "intro": "Use 20 minutes to manage a team budget while the virtual cluster has spare capacity.",
@@ -58,6 +69,23 @@
       "3": "If a Pod appears check the active quota and whether six still holds a reservation.",
       "4": "Compare generation and conditions before submitting any new job.",
       "5": "Inspect lab inspect stages and the Workload Finished condition."
-    }
-  }
+    },
+    "expected": [
+      "tenant-a-cq → Active=True · GPU quota 8",
+      "six → Admitted=True · 6 reserved · 6 used",
+      "four → WaitingForQuota · 2 cards left",
+      "six + four → Running · 10 of 16 used",
+      "six → Complete · four → Running · 4 of 16 used"
+    ],
+    "questions": [
+      "What else could let four start without raising quota?",
+      "Did expanding the quota create any new nodes?"
+    ]
+  },
+  "diagram": "6 + 4 > 8 → WaitingForQuota\n6 + 4 ≤ 16 → Admitted",
+  "recap": [
+    3,
+    4,
+    5
+  ]
 }

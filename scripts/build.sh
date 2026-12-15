@@ -21,10 +21,20 @@ prose(){
         printf '\n**实验环境** · 两个真实节点运行 Kubernetes、KWOK 和 Kueue。8 个虚拟节点共声明 64 张模拟 GPU，虚拟节点上的 Pod 不执行容器。\n'
       fi;;
     environment) cat "templates/setup.$locale.md";;
-    exercise)
-      jq -r --arg l "$locale" --arg n "$number" --arg heading "$label" '
-        .[$l] | .body[($n|tonumber)-1], "", ("**"+$heading+"**"), "", .hints[$n]' "$course";;
-    finish) jq -r --arg l "$locale" '.[$l].finish' "$course";;
+    exercise) jq -r --arg l "$locale" --argjson i "$number" '.[$l].body[$i-1]' "$course";;
+    result)
+      jq -r --arg l "$locale" --argjson i "$number" --arg heading "$label" --arg expected "$expected" '
+        .[$l] | "", ("**"+$expected+"**"), "", ("> "+.expected[$i-1]), "", ("**"+$heading+"**"), "", .hints[$i|tostring]' "$course";;
+    finish)
+      jq -r --arg l "$locale" --arg completed "$done_title" --arg review "$review" '
+        ("## "+$completed+" · "+.id), "", .[$l].finish, "",
+        (.recap[] as $i | "- ✓ "+.[$l].expected[$i-1]), "",
+        ("## "+$review), "", (.[$l].questions[] | "- "+.), ""' "$course"
+      if [[ -n $next ]]; then
+        title=$(jq -r --arg l "$locale" '.id+" "+(if $l=="zh" then .zh.title else .title end)' "$next/course.json")
+        printf '**[%s → %s](%s/%s%s)**\n\n%s\n\n' "$continue_label" "$title" "$base" "${next##*/}" "$suffix" "$fresh"
+      fi
+      printf '[%s](%s)\n\n---\n\n' "$catalog" "${base%/scenario}";;
   esac
 }
 example(){
@@ -40,6 +50,10 @@ for lesson in lessons/"${LAB:-}"*; do
   course=$lesson/course.json
   jq -e '.steps|length>0' "$course" >/dev/null
   slug=${lesson##*/}
+  next=
+  for candidate in lessons/[0-9][0-9]-*; do
+    if [[ $candidate > $lesson ]]; then next=$candidate; break; fi
+  done
   stage=$tmp/files-$slug
   mkdir -p "$stage/resources"
   jq '{id,deps,en:{plan:.en.plan,hints:.en.hints}}' "$course" > "$stage/course.json"
@@ -54,6 +68,13 @@ for lesson in lessons/"${LAB:-}"*; do
   for locale in en zh; do
     if [[ $locale == en ]]; then
       name=$slug
+      suffix=
+      expected='Expected result'
+      done_title='Lab complete'
+      review='Check your understanding'
+      continue_label='Next lab'
+      catalog='All labs'
+      fresh='The next lab opens in a fresh cluster. Install its prerequisites there.'
       label=Troubleshooting
       setup='Environment setup'
       guided='Guided install'
@@ -62,6 +83,13 @@ for lesson in lessons/"${LAB:-}"*; do
       reference='Quick Start'
     else
       name=$slug-zh
+      suffix=-zh
+      expected=预期结果
+      done_title=实验完成
+      review=思考题
+      continue_label=下一章
+      catalog=返回课程目录
+      fresh='下一章会打开独立集群，请在新环境中安装该章依赖。'
       label=排查建议
       setup=环境准备
       guided=一键安装
@@ -80,7 +108,12 @@ for lesson in lessons/"${LAB:-}"*; do
       steps:([{title:$setup,text:"environment/text.md",verify:"environment/verify.sh"}]+
       ($meta.steps|to_entries|map((.key+1|tostring) as $i|{title:.value,text:($i+"/text.md"),verify:($i+"/verify.sh")}))),
       finish:{text:"finish.md"}}}' "$course" > "$out/index.json"
-    prose intro > "$out/intro.md"
+    {
+      prose intro
+      printf '\n```text\n'
+      jq -r .diagram "$course"
+      printf '```\n'
+    } > "$out/intro.md"
     step environment
     {
       prose environment
@@ -112,6 +145,7 @@ for lesson in lessons/"${LAB:-}"*; do
           example "$path"
         done < <(sed -n 's|^kubectl apply -f /opt/kueue-labs/resources/\(.*\).yaml$|\1|p' "$lesson/$i.sh")
         code "$lesson/$i.sh"
+        prose result "$i"
         printf '\n`lab check %s`{{exec}}\n' "$i"
       } > "$out/$i/text.md"
     done

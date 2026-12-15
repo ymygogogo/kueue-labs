@@ -43,12 +43,15 @@ lab install
 [[ $(kubectl get deployment -n kueue-system kueue-controller-manager -o jsonpath='{.metadata.uid}') == "$before" ]]
 lab inventory --json | jq -e 'length>0 and all(.[];.state!="Missing")'
 bash "$d/environment/verify.sh"
-for f in "$src"/*.sh; do
+for index in $(seq 1 "$(jq '.steps|length' "$src/course.json")"); do
+  f=$src/$index.sh
   n=${f##*/}
-  if [[ $LAB:$n != 00:1.sh && $LAB:$n != 02:1.sh && $LAB:$n != 01:[12].sh && $LAB:$n != 05:[23].sh ]]; then
+  if [[ $LAB:$n != 00:1.sh && $LAB:$n != 02:1.sh && $LAB:$n != 01:[127].sh && $LAB:$n != 01:10.sh && $LAB:$n != 05:[23].sh ]]; then
     if (cd "$root" && ./check "${n%.sh}"); then echo "Premature pass $n"; exit 1; fi
   fi
   bash -e "$f"
+  if [[ $LAB:$index == 01:8 ]]; then queued=$(kubectl get job four -n tenant-a -o jsonpath="{.metadata.uid}"); fi
+  if [[ $LAB:$index == 01:10 ]]; then [[ $(kubectl get job four -n tenant-a -o jsonpath="{.metadata.uid}") == "$queued" ]]; fi
   for try in {1..6}; do
     if bash "$d/${n%.sh}/verify.sh"; then break; fi
     kubectl get workloads,pods -A

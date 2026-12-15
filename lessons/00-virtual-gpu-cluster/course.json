@@ -39,7 +39,19 @@
       "4": "检查 full 是否仍在终止，并查看近期事件。",
       "5": "若任务暂停，用 lab queues 检查 Active 并 describe Workload。",
       "6": "确认 Running 后再执行。若没有结束，用 lab inspect stages 核对规则。"
-    }
+    },
+    "expected": [
+      "8 台节点各 8 卡，共 64 卡。每种型号各占 32 卡。",
+      "full 绑定 gpu-a100-01，状态 Running，FREE 为 0。",
+      "extra 为 Pending，原因 Unschedulable，其他节点合计仍空闲 56 卡。",
+      "extra 变为 Running，gpu-a100-01 空闲 7 卡。",
+      "train 的 Admitted=True，已绑定 8 卡。",
+      "train 为 Complete，队列用量归零，FREE 恢复到 64。"
+    ],
+    "questions": [
+      "为什么还剩 56 张卡，extra 却要等待？",
+      "没有容器进程，谁上报了 Running？"
+    ]
   },
   "en": {
     "intro": "Can a team test a 64-GPU platform on two machines? In 25 minutes, observe real scheduling decisions and simulated Pod transitions.",
@@ -61,6 +73,25 @@
       "4": "Check whether full is still terminating and inspect recent events.",
       "5": "Check lab queues for Active and describe the Workload if suspended.",
       "6": "Wait for Running before issuing the command. Inspect lab inspect stages if it stalls."
-    }
-  }
+    },
+    "expected": [
+      "8 nodes × 8 GPUs = 64. Each model contributes 32.",
+      "full → gpu-a100-01 · Running · FREE 0",
+      "extra → Pending · Unschedulable · 56 GPUs free elsewhere",
+      "extra → Running · gpu-a100-01 · FREE 7",
+      "train → Admitted=True · 8 GPUs bound",
+      "train → Complete · queue usage 0 · FREE 64"
+    ],
+    "questions": [
+      "Why did extra wait with 56 GPUs free?",
+      "Which component reported Running without a container?"
+    ]
+  },
+  "diagram": "Node Ready → PodScheduled → KWOK Running",
+  "recap": [
+    1,
+    3,
+    4,
+    6
+  ]
 }

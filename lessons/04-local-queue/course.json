@@ -36,7 +36,17 @@
       "2": "对照 Workload 准入结果和 Pod 所在节点。",
       "3": "读取 QuotaReserved 原因，用 kubectl get ns --show-labels 对照 namespaceSelector。",
       "4": "若仍未恢复，检查 Workload 事件及 LocalQueue 状态。"
-    }
+    },
+    "expected": [
+      "两个 default 队列指向不同的 ClusterQueue。",
+      "A 使用 8 张 A100，B 使用 8 张 H100。",
+      "test-b 显示 Misconfigured，train-b 继续运行。",
+      "test-b 进入运行状态，A 占 8 卡，B 占 9 卡。"
+    ],
+    "questions": [
+      "为什么两个团队可以使用同名队列？",
+      "哪个标签决定租户归属？谁应有权修改？"
+    ]
   },
   "en": {
     "intro": "In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.",
@@ -54,6 +64,22 @@
       "2": "Compare the Workload admission with the actual Pod node.",
       "3": "Read the QuotaReserved reason and compare namespaceSelector with kubectl get ns --show-labels.",
       "4": "Inspect Workload events and LocalQueue status if reconciliation stalls."
-    }
-  }
+    },
+    "expected": [
+      "Two default queues with distinct ClusterQueue targets.",
+      "A → 8 A100 GPUs · B → 8 H100 GPUs",
+      "test-b → Misconfigured · train-b still Running",
+      "test-b → Running · tenant A uses 8 and B uses 9"
+    ],
+    "questions": [
+      "Why can both teams use the same queue name?",
+      "Which label controls membership and who should be allowed to edit it?"
+    ]
+  },
+  "diagram": "tenant-a/default → tenant-a-cq → A100\ntenant-b/default → tenant-b-cq → H100",
+  "recap": [
+    2,
+    3,
+    4
+  ]
 }

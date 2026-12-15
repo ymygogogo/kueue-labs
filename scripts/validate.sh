@@ -12,9 +12,9 @@ else
 fi
 for src in lessons/"${LAB:-}"*; do
   slug=${src##*/}
-  jq -e '(.steps|length) as $n | (.zh.steps|length==$n) and ([.title,.zh.title,.steps[],.zh.steps[]]|all(.[];type=="string" and length>0)) and ([.zh,.en] | all(.[];
-    (.body|length)==$n and (.hints|length)==($n+1) and
-    ([.intro,.plan,.finish,.body[],.hints[]]|all(.[];type=="string" and length>0))))' "$src/course.json" >/dev/null
+  jq -e '(.diagram|length>0) and ((.steps|length) as $n | (.recap|length>0 and all(.[]; .>=1 and .<=$n)) and (.zh.steps|length==$n) and ([.title,.zh.title,.steps[],.zh.steps[]]|all(.[];type=="string" and length>0)) and ([.zh,.en] | all(.[];
+    (.expected|length)==$n and (.questions|length>=2) and (.body|length)==$n and (.hints|length)==($n+1) and
+    ([.intro,.plan,.finish,.expected[],.questions[],.body[],.hints[]]|all(.[];type=="string" and length>0)))))' "$src/course.json" >/dev/null
   for locale in en zh; do
     if [[ $locale == en ]]; then
       d=dist/$slug
@@ -52,7 +52,7 @@ for src in lessons/"${LAB:-}"*; do
     fi
     for f in "$d"/*.md "$d"/*/*.md; do
       if grep -Eq '<details|<summary' "$f"; then exit 1; fi
-      if [[ $f != "$d/intro.md" ]] && grep -Fq '/scenario/' "$f"; then exit 1; fi
+      if [[ $f != "$d/intro.md" && $f != "$d/finish.md" ]] && grep -Fq '/scenario/' "$f"; then exit 1; fi
       if [[ $locale == en ]]; then
         if sed '/^<p align=/d' "$f" | grep -P '\p{Han}'; then exit 1; fi
       else
@@ -61,6 +61,15 @@ for src in lessons/"${LAB:-}"*; do
       awk '/^```/{n++} /{{exec}}/ && !/^`.*`{{exec}}$/ {exit 1} END{if(n%2)exit 1}' "$f"
       if grep -Eq '\]\(([^h]|h[^t])' "$f"; then exit 1; fi
       while read -r path; do cmp "resources/$path" "$stage/resources/$path"; done < <(sed -n 's|.*resources/\([a-z0-9-]*.yaml\).*|\1|p' "$f")
+    done
+    suffix=
+    if [[ $locale == zh ]]; then suffix=-zh; fi
+    grep -Fq '](https://killercoda.com/ymygogogo)' "$d/finish.md"
+    for target in lessons/[0-9][0-9]-*; do
+      if [[ $target > $src ]]; then
+        grep -Fq "/scenario/${target##*/}$suffix)" "$d/finish.md"
+        break
+      fi
     done
     for f in "$src"/*.sh; do
       i=${f##*/}
