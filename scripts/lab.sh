@@ -72,8 +72,15 @@ report(){
   for path in manifests.yaml $(deps); do
     source=KUEUE
     if [[ $path != manifests.yaml ]]; then source=PREREQUISITE; path=resources/$path.yaml; fi
-    expected=$(records "$source" "$path" desired)
-    actual=$(records "$source" "$path" live)
+    # Before the CRDs exist kubectl cannot even map a client-side dry run.
+    if [[ -f $path.json ]] && jq -e '.apiVersion|startswith("kueue.x-k8s.io/")' "$path.json" >/dev/null &&
+       [[ -z $(k get crd "$(jq -r '.kind|ascii_downcase' "$path.json")s.kueue.x-k8s.io" --ignore-not-found -o name) ]]; then
+      expected=$(jq -c '[{source:"PREREQUISITE",kind,name:.metadata.name,ns:(.metadata.namespace//"-")}]' "$path.json")
+      actual='[]'
+    else
+      expected=$(records "$source" "$path" desired)
+      actual=$(records "$source" "$path" live)
+    fi
     result=$(jq -cn --argjson r "$result" --argjson e "$expected" --argjson a "$actual" '
       def key:[.kind,.ns,.name];
       $r+[$e[] as $x|([$a[]|select(key==($x|key))][0]//($x+{state:"Missing"}))]')

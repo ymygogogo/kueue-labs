@@ -14,4 +14,4 @@ git diff --cached --check
 git -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit -m 'Add bilingual Kueue labs 01–05 and Killercoda build workflow'
 gh repo create "$repo" "$1" --description 'Bilingual Kubernetes Kueue hands-on labs for Killercoda' --source=. --remote=origin --push
 test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "$(git rev-parse HEAD)"
-gh repo view "$repo" --json url,visibility
+gh repo view "$repo" --json url,isPrivate

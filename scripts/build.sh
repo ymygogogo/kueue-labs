@@ -49,12 +49,14 @@ for lesson in lessons/"${LAB:-}"*; do
   step environment
   {
     cat templates/setup.md
-    code templates/manual.sh
+    sed "s/\$(cat version)/$(cat templates/version)/g" templates/manual.sh > "$tmp/manual.sh"
+    code "$tmp/manual.sh"
     echo '2. 服务端应用清单并等待控制器。检查就绪后端和模拟请求，失败时检查 lab inspect webhook。'
     echo 'Apply server-side and wait. Check ready endpoints and a dry-run request. On failure inspect lab inspect webhook.'
     code templates/apply.sh
     while read -r dep; do
       cp "resources/$dep.yaml" "$stage/resources"
+      yq -o=json '.' "resources/$dep.yaml" > "$stage/resources/$dep.yaml.json"
       example "$dep"
       printf '\n`kubectl apply -f /opt/kueue-labs/resources/%s.yaml`{{exec}}\n' "$dep"
     done < <(jq -r '.deps[]' "$course")
