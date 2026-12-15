@@ -1,0 +1,44 @@
+{
+  "title": "03. 集群配额 | ClusterQueue",
+  "description": "训练团队只有 500m 预算。用 20 分钟判断节点空闲时第二个 300m 任务能否准入。 With a 500m budget, will the second 300m request start on an idle node? Test in 20 minutes.",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "准备环境 | Environment",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "配额池 | Pool",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "预留 | Reservation",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "排队 | Pending",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      },
+      {
+        "title": "扩容 | Expand",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

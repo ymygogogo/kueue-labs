@@ -1,0 +1,44 @@
+{
+  "title": "04. 租户队列 | LocalQueue",
+  "description": "两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。 Both teams want default. Test namespace routing and mislabeling in 20 minutes.",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "准备环境 | Environment",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "入口 | Routing",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "隔离 | Isolation",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "错误标签 | Wrong label",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      },
+      {
+        "title": "修复 | Repair",
+        "text": "4/text.md",
+        "verify": "4/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

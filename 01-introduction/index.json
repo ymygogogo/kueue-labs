@@ -1,0 +1,39 @@
+{
+  "title": "01. 入门 | Introduction",
+  "description": "训练任务同时提交时，谁来控制准入？用 15 分钟追踪 API 和控制器。建议首次手动安装。 Who admits concurrent training jobs? Trace the API and controller in 15 minutes. Try manual installation first.",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-2nodes"
+  },
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "background.sh",
+      "foreground": "foreground.sh"
+    },
+    "steps": [
+      {
+        "title": "准备环境 | Environment",
+        "text": "environment/text.md",
+        "verify": "environment/verify.sh"
+      },
+      {
+        "title": "组件 | Components",
+        "text": "1/text.md",
+        "verify": "1/verify.sh"
+      },
+      {
+        "title": "API 类型 | API discovery",
+        "text": "2/text.md",
+        "verify": "2/verify.sh"
+      },
+      {
+        "title": "创建实例 | Create an instance",
+        "text": "3/text.md",
+        "verify": "3/verify.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}
