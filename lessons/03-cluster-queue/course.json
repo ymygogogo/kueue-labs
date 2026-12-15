@@ -23,7 +23,7 @@
       "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。"
     },
     "body": [
-      "resourceGroups 将 cpu 关联到 standard。namespaceSelector 限制租户。预期 Active=True，nominalQuota 为 500m。",
+      "resourceGroups 将 CPU 和内存关联到 standard。每个任务还需 16Mi 内存，128Mi 池让 CPU 成为本实验瓶颈。namespaceSelector 限制租户。预期 Active=True，nominalQuota 为 500m。",
       "用 LocalQueue 接入队列。首个任务消耗 300m，预期预留量和准入用量相同。",
       "剩余 200m，小于 300m。预期第二个 Job 保持 suspend，不能只根据没有 Pod 判断原因。",
       "更新同一对象到 800m。预期无需重提 Job，两个任务合计使用 600m。"
@@ -41,7 +41,7 @@
       "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites."
     },
     "body": [
-      "resourceGroups maps CPU to standard. namespaceSelector restricts tenants. Expect Active=True and 500m nominal quota.",
+      "resourceGroups maps CPU and memory to standard. With 16Mi per Job, the 128Mi budget keeps CPU as the bottleneck. namespaceSelector restricts tenants. Expect Active=True and 500m nominal quota.",
       "Connect via LocalQueue. Expect 300m both reserved and admitted for the first job.",
       "200m remains, below 300m. Expect a suspended second Job. Missing Pods alone cannot explain why.",
       "Update the same object to 800m. Expect 600m in use without resubmission."

@@ -36,7 +36,7 @@ job(){
       testjson '.spec.suspend==true' <<<"$j"
       testjson '.status.admission==null and any(.status.conditions[]?;.type=="QuotaReserved" and .status=="False")' <<<"$w"
       if [[ $state == waiting ]]; then
-        testjson 'any(.status.conditions[]?;.type=="QuotaReserved" and .reason=="Pending")' <<<"$w"
+        testjson 'any(.status.conditions[]?;.type=="QuotaReserved" and .reason=="WaitingForQuota")' <<<"$w"
       fi
       return;;
   esac

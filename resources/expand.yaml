@@ -7,9 +7,11 @@ spec:
     matchLabels:
       labs.kueue.dev/tenant: tenant-a
   resourceGroups:
-    - coveredResources: [cpu]
+    - coveredResources: [cpu, memory]
       flavors:
         - name: standard
           resources:
             - name: cpu
               nominalQuota: 800m
+            - name: memory
+              nominalQuota: 128Mi
