@@ -11,11 +11,11 @@ Queue usage measures admitted demand. Track both that demand and scheduled reque
 - What else could let four start without raising quota?
 - Did expanding the quota create any new nodes?
 
-**[Next lab → 04 LocalQueue](https://killercoda.com/ymygogogo/scenario/04-local-queue)**
+**[Next lab → 04 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue)**
 
 The next lab opens in a fresh cluster. Install its prerequisites there.
 
-[All labs](https://killercoda.com/ymygogogo)
+[All labs](https://killercoda.com/kueue)
 
 ---
 

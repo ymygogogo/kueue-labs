@@ -12,11 +12,11 @@
 - 为什么还剩 56 张卡，extra 却要等待？
 - 没有容器进程，谁上报了 Running？
 
-**[下一章 → 01 Kueue 入门](https://killercoda.com/ymygogogo/scenario/01-introduction-zh)**
+**[下一章 → 01 Kueue 入门](https://killercoda.com/kueue/scenario/01-introduction-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 
-[返回课程目录](https://killercoda.com/ymygogogo)
+[返回课程目录](https://killercoda.com/kueue)
 
 ---
 

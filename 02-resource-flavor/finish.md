@@ -11,11 +11,11 @@ Size single-Pod requests against node capacity as well as pool quota. In product
 - Why could Kueue admit nine before the scheduler found a node?
 - Would doubling the quota make a single nine-GPU Pod fit?
 
-**[Next lab → 03 ClusterQueue](https://killercoda.com/ymygogogo/scenario/03-cluster-queue)**
+**[Next lab → 03 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue)**
 
 The next lab opens in a fresh cluster. Install its prerequisites there.
 
-[All labs](https://killercoda.com/ymygogogo)
+[All labs](https://killercoda.com/kueue)
 
 ---
 

@@ -11,11 +11,11 @@
 - 为什么两个团队可以使用同名队列？
 - 哪个标签决定租户归属？谁应有权修改？
 
-**[下一章 → 05 任务与 Workload](https://killercoda.com/ymygogogo/scenario/05-workload-zh)**
+**[下一章 → 05 任务与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 
-[返回课程目录](https://killercoda.com/ymygogogo)
+[返回课程目录](https://killercoda.com/kueue)
 
 ---
 

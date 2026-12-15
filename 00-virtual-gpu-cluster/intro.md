@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/00-virtual-gpu-cluster-zh">中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster-zh">中文</a></p>
 
 Can a team test a 64-GPU platform on two machines? In 25 minutes, observe real scheduling decisions and simulated Pod transitions.
 

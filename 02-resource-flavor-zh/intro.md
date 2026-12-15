@@ -1,4 +1,4 @@
-<p align="center"><a href="https://killercoda.com/ymygogogo/scenario/02-resource-flavor">English</a> | <strong>中文</strong></p>
+<p align="center"><a href="https://killercoda.com/kueue/scenario/02-resource-flavor">English</a> | <strong>中文</strong></p>
 
 平台显示任务已准入，训练却迟迟没开始。用 20 分钟对照两种 GPU 型号，找出单机瓶颈并修正请求。
 

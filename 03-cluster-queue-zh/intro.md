@@ -1,4 +1,4 @@
-<p align="center"><a href="https://killercoda.com/ymygogogo/scenario/03-cluster-queue">English</a> | <strong>中文</strong></p>
+<p align="center"><a href="https://killercoda.com/kueue/scenario/03-cluster-queue">English</a> | <strong>中文</strong></p>
 
 用 20 分钟在集群仍有空闲卡时控制团队算力预算。
 

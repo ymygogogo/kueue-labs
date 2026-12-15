@@ -11,11 +11,11 @@
 - 为什么还没找到合适节点，nine 就能获得准入？
 - 配额翻倍能让九卡单 Pod 放得下吗？
 
-**[下一章 → 03 集群队列 ClusterQueue](https://killercoda.com/ymygogogo/scenario/03-cluster-queue-zh)**
+**[下一章 → 03 集群队列 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 
-[返回课程目录](https://killercoda.com/ymygogogo)
+[返回课程目录](https://killercoda.com/kueue)
 
 ---
 

@@ -12,11 +12,11 @@ Compare PodScheduled with Workload Admitted when capacity looks idle. Use hardwa
 - Why did extra wait with 56 GPUs free?
 - Which component reported Running without a container?
 
-**[Next lab → 01 Kueue Introduction](https://killercoda.com/ymygogogo/scenario/01-introduction)**
+**[Next lab → 01 Kueue Introduction](https://killercoda.com/kueue/scenario/01-introduction)**
 
 The next lab opens in a fresh cluster. Install its prerequisites there.
 
-[All labs](https://killercoda.com/ymygogogo)
+[All labs](https://killercoda.com/kueue)
 
 ---
 

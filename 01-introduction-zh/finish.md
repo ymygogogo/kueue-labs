@@ -13,11 +13,11 @@
 - 谁决定 Job 能否启动，谁决定 Pod 落在哪个节点？
 - 再增加一台 A100 节点会改变团队的八卡配额吗？
 
-**[下一章 → 02 资源类型 ResourceFlavor](https://killercoda.com/ymygogogo/scenario/02-resource-flavor-zh)**
+**[下一章 → 02 资源类型 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 
-[返回课程目录](https://killercoda.com/ymygogogo)
+[返回课程目录](https://killercoda.com/kueue)
 
 ---
 

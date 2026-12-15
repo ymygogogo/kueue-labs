@@ -1,4 +1,4 @@
-<p align="center"><a href="https://killercoda.com/ymygogogo/scenario/00-virtual-gpu-cluster">English</a> | <strong>中文</strong></p>
+<p align="center"><a href="https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster">English</a> | <strong>中文</strong></p>
 
 两台机器如何验证 64 卡平台的调度策略？用 25 分钟观察真实的调度决策和模拟的 Pod 状态变化。
 

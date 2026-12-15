@@ -13,11 +13,11 @@ You let four start automatically without increasing capacity or resubmitting the
 - Who decides whether a Job may start, and who picks the node?
 - Would adding another A100 node change the eight-GPU quota?
 
-**[Next lab → 02 ResourceFlavor](https://killercoda.com/ymygogogo/scenario/02-resource-flavor)**
+**[Next lab → 02 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor)**
 
 The next lab opens in a fresh cluster. Install its prerequisites there.
 
-[All labs](https://killercoda.com/ymygogogo)
+[All labs](https://killercoda.com/kueue)
 
 ---
 

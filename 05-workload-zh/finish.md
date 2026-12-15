@@ -11,7 +11,7 @@
 - 为什么排查同名重建任务时必须核对 UID？
 - 哪个完成条件提示配额已释放？用哪个计数器复核？
 
-[返回课程目录](https://killercoda.com/ymygogogo)
+[返回课程目录](https://killercoda.com/kueue)
 
 ---
 

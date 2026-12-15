@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/01-introduction-zh">中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/01-introduction-zh">中文</a></p>
 
 Why does a four-GPU Job have no Pod when 56 GPUs are free? Build a team queue and run two training Jobs in 25–30 minutes.
 

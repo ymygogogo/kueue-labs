@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/03-cluster-queue-zh">中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/03-cluster-queue-zh">中文</a></p>
 
 Use 20 minutes to manage a team budget while the virtual cluster has spare capacity.
 

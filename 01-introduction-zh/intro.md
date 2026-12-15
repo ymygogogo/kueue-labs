@@ -1,4 +1,4 @@
-<p align="center"><a href="https://killercoda.com/ymygogogo/scenario/01-introduction">English</a> | <strong>中文</strong></p>
+<p align="center"><a href="https://killercoda.com/kueue/scenario/01-introduction">English</a> | <strong>中文</strong></p>
 
 集群还有 56 张空闲卡，为什么一个四卡任务连 Pod 都没有？用 25～30 分钟搭建团队队列，让两个训练任务先后运行。
 

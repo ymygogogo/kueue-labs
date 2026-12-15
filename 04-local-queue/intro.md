@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/04-local-queue-zh">中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/04-local-queue-zh">中文</a></p>
 
 In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.
 

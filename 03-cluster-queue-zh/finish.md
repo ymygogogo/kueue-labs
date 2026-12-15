@@ -11,11 +11,11 @@
 - 除了扩容配额，还有什么办法让 four 启动？
 - 扩大队列配额会增加节点吗？
 
-**[下一章 → 04 本地队列 LocalQueue](https://killercoda.com/ymygogogo/scenario/04-local-queue-zh)**
+**[下一章 → 04 本地队列 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 
-[返回课程目录](https://killercoda.com/ymygogogo)
+[返回课程目录](https://killercoda.com/kueue)
 
 ---
 

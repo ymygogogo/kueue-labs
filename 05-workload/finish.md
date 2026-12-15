@@ -11,7 +11,7 @@ Use UIDs to correlate retries. Check admission, scheduling and completion separa
 - Why use a UID when two Jobs have the same name over time?
 - Which condition proves quota release and which counter confirms it?
 
-[All labs](https://killercoda.com/ymygogogo)
+[All labs](https://killercoda.com/kueue)
 
 ---
 

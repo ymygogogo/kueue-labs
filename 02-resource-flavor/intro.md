@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/02-resource-flavor-zh">中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/02-resource-flavor-zh">中文</a></p>
 
 An admitted training Job never starts. Compare two GPU models, find the node limit and correct the request in 20 minutes.
 

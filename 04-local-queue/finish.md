@@ -11,11 +11,11 @@ Audit who can change namespace labels and queue bindings. Use Kubernetes RBAC al
 - Why can both teams use the same queue name?
 - Which label controls membership and who should be allowed to edit it?
 
-**[Next lab → 05 Job & Workload](https://killercoda.com/ymygogogo/scenario/05-workload)**
+**[Next lab → 05 Job & Workload](https://killercoda.com/kueue/scenario/05-workload)**
 
 The next lab opens in a fresh cluster. Install its prerequisites there.
 
-[All labs](https://killercoda.com/ymygogogo)
+[All labs](https://killercoda.com/kueue)
 
 ---
 

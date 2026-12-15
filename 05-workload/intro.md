@@ -1,4 +1,4 @@
-<p align="center"><strong>English</strong> | <a href="https://killercoda.com/ymygogogo/scenario/05-workload-zh">中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/05-workload-zh">中文</a></p>
 
 After a training Job is recreated, which Workload belongs to this run? Trace its UID, admission, node binding and quota release in 20 minutes.
 

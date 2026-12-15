@@ -1,4 +1,4 @@
-<p align="center"><a href="https://killercoda.com/ymygogogo/scenario/04-local-queue">English</a> | <strong>中文</strong></p>
+<p align="center"><a href="https://killercoda.com/kueue/scenario/04-local-queue">English</a> | <strong>中文</strong></p>
 
 用 20 分钟给两个团队提供同名提交入口，定位租户路由故障。
 

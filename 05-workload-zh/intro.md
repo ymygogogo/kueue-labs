@@ -1,4 +1,4 @@
-<p align="center"><a href="https://killercoda.com/ymygogogo/scenario/05-workload">English</a> | <strong>中文</strong></p>
+<p align="center"><a href="https://killercoda.com/kueue/scenario/05-workload">English</a> | <strong>中文</strong></p>
 
 同名训练任务重建后，哪条 Workload 记录属于本次运行？用 20 分钟跟踪 UID、准入、节点绑定和配额释放。
 
