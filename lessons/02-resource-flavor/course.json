@@ -12,6 +12,14 @@
     "Recover"
   ],
   "zh": {
+    "title": "ResourceFlavor 资源分类",
+    "steps": [
+      "标记工作节点",
+      "定义资源类型",
+      "验证节点匹配",
+      "制造标签错配",
+      "恢复匹配"
+    ],
     "plan": "预建 tenant-a。练习创建 Flavor、队列与 Job。",
     "intro": "用 20 分钟模拟 A100 与 H100 分池，复现有配额却无法调度的训练任务。",
     "finish": "标签表达型号，CPU 模拟数量。生产还需设备插件和 GPU 扩展资源。标签漂移时同时看 Workload 与 Pod 事件。",

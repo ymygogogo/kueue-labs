@@ -15,7 +15,9 @@ nodes:
 KIND
 [[ $(kubectl config current-context) == kind-klabs ]]
 src=$(realpath lessons/"$LAB"-*)
-d=$(realpath dist/"$LAB"-*)
+d=$PWD/dist/${src##*/}
+# Exercise both localized bundles. Their runtime files must be identical.
+if [[ $MODE == manual ]]; then d=$d-zh; fi
 root=/opt/kueue-labs
 sudo mkdir "$root" /var/log/kueue-labs
 sudo chown "$USER" "$root" /var/log/kueue-labs

@@ -13,6 +13,13 @@
     "Repair"
   ],
   "zh": {
+    "title": "LocalQueue 租户队列",
+    "steps": [
+      "配置队列映射",
+      "验证租户隔离",
+      "模拟标签错误",
+      "恢复租户标签"
+    ],
     "plan": "准备 standard 和两个集群队列。练习创建租户及入口。",
     "intro": "两个团队都希望使用 default。用 20 分钟验证同名入口的隔离及标签错误的影响。",
     "finish": "LocalQueue 定位资源池，namespaceSelector 筛选可用命名空间。生产用 RBAC 控制谁能改标签、队列和 Job。",

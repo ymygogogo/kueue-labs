@@ -14,6 +14,13 @@
     "Release"
   ],
   "zh": {
+    "title": "Job 与 Workload 生命周期",
+    "steps": [
+      "提交任务",
+      "检查准入",
+      "观察运行状态",
+      "释放配额"
+    ],
     "plan": "准备 tenant-a、standard、500m 配额和 default。练习提交 training。",
     "intro": "用 20 分钟追踪一个训练任务从提交到配额释放。对比 Job、Workload 和 Pod 的状态。",
     "finish": "排障顺序为队列标签、Workload Conditions、Job suspend、Pod Events。完成后核对配额回收，避免把准入延迟当作镜像拉取失败。",

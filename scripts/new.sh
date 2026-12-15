@@ -6,7 +6,7 @@ dir=lessons/$ID-$SLUG
 mkdir "$dir"
 jq --arg id "$ID" --arg title "$SLUG" '
   .id=$id|.title=$title|.steps=[""]|
-  .zh={plan:"",intro:"",finish:"",body:[""],hints:{"1":"",environment:.zh.hints.environment}}|
+  .zh={title:"",steps:[""],plan:"",intro:"",finish:"",body:[""],hints:{"1":"",environment:.zh.hints.environment}}|
   .en={plan:"",intro:"",finish:"",body:[""],hints:{"1":"",environment:.en.hints.environment}}' lessons/01-introduction/course.json > "$dir/course.json"
 echo 'kubectl get nodes' > "$dir/1.sh"
 echo "Edit $dir and add assertions in scripts/check.sh"
