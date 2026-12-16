@@ -1,6 +1,6 @@
 {
   "title": "04. LocalQueue",
-  "description": "In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.",
+  "description": "How do two teams use default and still land on different GPUs? Break one tenant label and repair it in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,24 +17,44 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Create two entry points",
+        "title": "Create tenant identities",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Compare the placements",
+        "title": "Connect A",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Break tenant membership",
+        "title": "Reuse the name in B",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Restore routing",
+        "title": "Compare equal requests",
         "text": "4/text.md",
         "verify": "4/verify.sh"
+      },
+      {
+        "title": "Break the membership label",
+        "text": "5/text.md",
+        "verify": "5/verify.sh"
+      },
+      {
+        "title": "Request one more GPU",
+        "text": "6/text.md",
+        "verify": "6/verify.sh"
+      },
+      {
+        "title": "Locate the mismatch",
+        "text": "7/text.md",
+        "verify": "7/verify.sh"
+      },
+      {
+        "title": "Repair B without resubmitting",
+        "text": "8/text.md",
+        "verify": "8/verify.sh"
       }
     ],
     "finish": {

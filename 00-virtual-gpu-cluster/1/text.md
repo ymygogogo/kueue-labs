@@ -1,47 +1,21 @@
-Expect four A100 and four H100 nodes across two zones and four racks. Each advertises 8 GPUs. KWOK watches annotated nodes and writes status using Stages. A NoSchedule taint keeps ordinary Pods away. System DaemonSets with broad tolerations may still appear.
+## Read the two budgets
 
-```yaml
-apiVersion: v1
-kind: Node
-metadata:
-  name: gpu-a100-01
-  annotations:
-    kwok.x-k8s.io/node: fake
-  labels:
-    kubernetes.io/hostname: gpu-a100-01
-    kubernetes.io/os: linux
-    kubernetes.io/arch: amd64
-    nvidia.com/gpu.product: NVIDIA-A100
-    nvidia.com/gpu.count: "8"
-    topology.kubernetes.io/zone: zone-a
-    labs.kueue.dev/rack: rack-01
-    labs.kueue.dev/node-type: virtual-gpu
-    labs.kueue.dev/managed-by: kueue-labs
-spec:
-  taints:
-    - {key: kwok.x-k8s.io/node, value: fake, effect: NoSchedule}
-status:
-  capacity: &capacity
-    cpu: "128"
-    memory: 1Ti
-    pods: "110"
-    nvidia.com/gpu: "8"
-  allocatable: *capacity
-```
+A and B share hardware. Read TOTAL in lab gpu, then compare QUOTA and USED for the two queues. Count the A100 nodes.
 
 ```
-lab nodes
 lab gpu
-kubectl get stages.kwok.x-k8s.io
-kubectl describe node gpu-a100-01
+lab quota
+lab queues
 ```{{exec}}
 
 **Expected result**
 
-> 8 nodes × 8 GPUs = 64. Each model contributes 32.
+> 64 GPUs, 32 A100. Both queues use 0/8.
+
+FREE in lab gpu counts unrequested cards on nodes. In lab quota it counts the queue budget left after reservations. The teams have no sharing agreement.
 
 **Troubleshooting**
 
-Check lab inspect kwok and lab inspect stages if a node stays NotReady.
+Check that both queues use gpu-a100 and have an active default LocalQueue.
 
 `lab check 1`{{exec}}

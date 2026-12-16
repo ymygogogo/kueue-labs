@@ -1,6 +1,6 @@
 {
   "title": "03. ClusterQueue",
-  "description": "Use 20 minutes to manage a team budget while the virtual cluster has spare capacity.",
+  "description": "Can you unblock a waiting Job without stopping the running one? Change one team budget in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,29 +17,44 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Set an eight-GPU budget",
+        "title": "Create an eight-GPU pool",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Reserve six GPUs",
+        "title": "Connect the submission queue",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Queue four more",
+        "title": "Reserve six cards",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Expand the pool",
+        "title": "Request four more",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "Release six cards",
+        "title": "Identify the limiting resource",
         "text": "5/text.md",
         "verify": "5/verify.sh"
+      },
+      {
+        "title": "Raise the quota to sixteen",
+        "text": "6/text.md",
+        "verify": "6/verify.sh"
+      },
+      {
+        "title": "Return six cards",
+        "text": "7/text.md",
+        "verify": "7/verify.sh"
+      },
+      {
+        "title": "Restore the original budget",
+        "text": "8/text.md",
+        "verify": "8/verify.sh"
       }
     ],
     "finish": {

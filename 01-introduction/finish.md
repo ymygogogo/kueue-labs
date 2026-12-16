@@ -1,17 +1,16 @@
 ## Lab complete · 01
 
-You let four start automatically without increasing capacity or resubmitting the Job.
+Check the stored Job as well as the submitted YAML. Defaulting can change whether Kueue manages it. Next, explore GPU selection.
 
-- ✓ tenant-a-cq → Active=True · nominalQuota 8
-- ✓ four → suspend=true · WaitingForQuota · no Pod. Team usage stays at 8/8.
-- ✓ Same UID · suspend=false · four Running · 4/8 GPUs in use
-- ✓ Both Jobs Complete · GPU reservation 0 · FREE 64
+- ✓ The API returns true. The dry run creates no Job.
+- ✓ Pod Running · workload=- · queue=- · A uses zero.
+- ✓ The API adds queue-name=default. WaitingForQuota · suspended=true · no Pod.
+- ✓ Admitted=True · suspended=false · Pod Running · queue usage 4.
 
 ## Check your understanding
 
-- Why did four have no Pod despite 56 free GPUs?
-- Who decides whether a Job may start, and who picks the node?
-- Would adding another A100 node change the eight-GPU quota?
+- How could an unlabeled Job consume quota?
+- Which controller creates Pods after admission?
 
 **[Next lab → 02 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor)**
 

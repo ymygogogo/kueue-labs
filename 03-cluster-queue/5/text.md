@@ -1,17 +1,20 @@
-Trigger the completion Stage for six. The real Job controller records success and queue usage drops to 4 while four keeps running.
+## Identify the limiting resource
+
+Combine both requests. Compare CPU, memory and GPU demand with the quota above.
 
 ```
-lab job complete six -n tenant-a
-kubectl wait -n tenant-a job/six --for=condition=Complete --timeout=90s
-lab status
+kubectl get jobs -n tenant-a -o json | jq '.items[].spec.template.spec.containers[].resources.requests'
+kubectl get clusterqueue tenant-a-cq -o json | jq '.status | {flavorsReservation,flavorsUsage}'
 ```{{exec}}
 
 **Expected result**
 
-> six → Complete · four → Running · 4 of 16 used
+> 20 CPU ≤ 128 · 160 GiB ≤ 1 TiB · 10 GPUs > 8.
+
+Only the GPU limit is exceeded. An unchanged reservation of six excludes the waiting Job.
 
 **Troubleshooting**
 
-Inspect lab inspect stages and the Workload Finished condition.
+Compare requests with nominalQuota for each resource.
 
 `lab check 5`{{exec}}

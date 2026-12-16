@@ -1,18 +1,18 @@
 ## Lab complete · 00
 
-Compare PodScheduled with Workload Admitted when capacity looks idle. Use hardware for CUDA, throughput and driver tests.
+A free card can still be outside your budget. Check the queue and the Workload before investigating nodes. Next, find out who suspends a Job.
 
-- ✓ 8 nodes × 8 GPUs = 64. Each model contributes 32.
-- ✓ extra → Pending · Unschedulable · 56 GPUs free elsewhere
-- ✓ extra → Running · gpu-a100-01 · FREE 7
-- ✓ train → Complete · queue usage 0 · FREE 64
+- ✓ suspended=true · WaitingForQuota · pod=- · A still uses 8/8.
+- ✓ A’s second Job stays Queued. B runs with 4/8.
+- ✓ Same UID · suspended=false · both teams use 4/8.
+- ✓ Three completed Jobs · both queues 0/8 · 64 GPUs free.
 
 ## Check your understanding
 
-- Why did extra wait with 56 GPUs free?
-- Which component reported Running without a container?
+- What evidence rules out a node placement failure?
+- Why did B start first? Would a new node raise A’s quota?
 
-**[Next lab → 01 Kueue Introduction](https://killercoda.com/kueue/scenario/01-introduction)**
+**[Next lab → 01 Architecture & Installation](https://killercoda.com/kueue/scenario/01-introduction)**
 
 The next lab opens in a fresh cluster. Install its prerequisites there.
 

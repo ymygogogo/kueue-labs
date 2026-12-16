@@ -1,17 +1,28 @@
-QuotaReserved records the budget. Admitted lets the Job resume. The scheduler picks a node for the resulting Pod. Compare the flavor in admission with the node in the Pod listing.
+## Repeat without a label in A
+
+Compare train-default with train-plain. Both omit the queue label and request four GPUs. Read the stored labels in A.
 
 ```
-kubectl describe workloads -n tenant-a
-kubectl get pods -n tenant-a -o wide
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-default.yaml
+lab check 7
+kubectl get job train-default -n tenant-a --show-labels
+lab trace train-default -n tenant-a
 ```{{exec}}
 
 **Expected result**
 
-> QuotaReserved=True · Admitted=True · train Running · FREE 56
+> The API adds queue-name=default. WaitingForQuota · suspended=true · no Pod.
+
+In this configuration the LocalQueue named default opts the namespace into automatic assignment. Inspect policy before generalizing to another cluster.
 
 **Troubleshooting**
 
-For a suspended Job inspect the Workload. For a Pending Pod inspect PodScheduled and events.
+Compare the submitted YAML with kubectl get job train-default -n tenant-a -o yaml.
 
-`lab check 7`{{exec}}
+---
+
+View full manifests (optional)
+
+**Job · tenant-a train-default**
+
+`cat /opt/kueue-labs/resources/train-default.yaml`{{exec}}

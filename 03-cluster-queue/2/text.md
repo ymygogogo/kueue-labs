@@ -1,65 +1,28 @@
-The default LocalQueue routes six to tenant-a-cq. Expect 6 in both flavorsReservation and flavorsUsage after admission. The queue has 2 cards left.
+## Connect the submission queue
 
-**lq-a**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: LocalQueue
-metadata:
-  name: default
-  namespace: tenant-a
-spec:
-  clusterQueue: tenant-a-cq
-```
-
-**six**
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: six
-  namespace: tenant-a
-  labels:
-    kueue.x-k8s.io/queue-name: default
-spec:
-  suspend: true
-  template:
-    metadata:
-      labels:
-        labs.kueue.dev/simulation: gpu-job
-        labs.kueue.dev/action: hold
-    spec:
-      restartPolicy: Never
-      nodeSelector:
-        labs.kueue.dev/node-type: virtual-gpu
-      tolerations:
-        - key: kwok.x-k8s.io/node
-          operator: Equal
-          value: fake
-          effect: NoSchedule
-      containers:
-        - name: train
-          image: busybox:1.37.0
-          command: ["sleep", "3600"]
-          resources:
-            requests: {cpu: "12", memory: 96Gi, nvidia.com/gpu: "6"}
-            limits: {cpu: "12", memory: 96Gi, nvidia.com/gpu: "6"}
-```
+Connect tenant-a/default. Predict whether adding an entry point changes the budget.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/six.yaml
-lab jobs
-lab status
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 2
+lab queues
+lab quota
 ```{{exec}}
 
 **Expected result**
 
-> six → Admitted=True · 6 reserved · 6 used
+> The budget remains 8, with zero reserved.
+
+A LocalQueue routes requests to the ClusterQueue that owns the budget.
 
 **Troubleshooting**
 
-Inspect lab queues and check the namespace label.
+Compare spec.clusterQueue with tenant-a-cq.
 
-`lab check 2`{{exec}}
+---
+
+View full manifests (optional)
+
+**LocalQueue · tenant-a default**
+
+`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}

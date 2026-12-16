@@ -1,41 +1,28 @@
-开发者向 tenant-a 下的 default 提交任务，LocalQueue 通过 clusterQueue 字段指向 tenant-a-cq。对照上一步的选择器检查命名空间标签。新建入口不会增加配额。
+## 没有默认队列时会怎样？
 
-**a**
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-a
-  labels:
-    labs.kueue.dev/tenant: tenant-a
-```
-
-**lq-a**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: LocalQueue
-metadata:
-  name: default
-  namespace: tenant-a
-spec:
-  clusterQueue: tenant-a-cq
-```
+向 B 提交未写队列标签的四卡 Job。按 UID 查找对应的 Pod 和 Workload。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl get ns tenant-a --show-labels
-kubectl describe localqueue default -n tenant-a
+kubectl apply -f /opt/kueue-labs/resources/train-plain.yaml
+lab check 5
+lab trace train-plain -n tenant-b
+kubectl get workloads -n tenant-b
 ```{{exec}}
 
 **预期结果**
 
-> tenant-a 下的 default 指向 tenant-a-cq，Active=True。
+> Pod 为 Running，没有对应 Workload 和队列，A 用量为 0。
+
+当前配置下 B 的任务未被 Kueue 管理，仍会占用节点上的 4 卡。
 
 **排查建议**
 
-若入口未激活，分别 describe 两个队列，检查引用名称。
+检查 B 是否意外创建了 default 队列，或 Job 是否带队列标签。
 
-`lab check 5`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-b train-plain**
+
+`cat /opt/kueue-labs/resources/train-plain.yaml`{{exec}}

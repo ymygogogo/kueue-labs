@@ -1,15 +1,16 @@
 ## 实验完成 · 02
 
-设计训练任务时同时核对单机容量与池配额。生产中可将分布式训练拆分到多个兼容的 Worker。
+先读 Workload 的原因。已准入就沿 PodScheduled 查到实际节点。下一章限制团队总用量。
 
-- ✓ on-a 在 A100，on-h 在 H100，共绑定 4 卡。
-- ✓ nine 已准入，Pod 仍为 Pending。准入用量 13 卡，实际绑定 4 卡。
-- ✓ train 在 A100 上运行。准入用量与已绑定量都为 12 卡。
+- ✓ 分配 gpu-a100，A100 用量升至 4，H100 保持 2。
+- ✓ 原因 NoMatchingFlavor，没有 Pod，总用量仍为 6。
+- ✓ 新任务在 A100 运行，总用量升至 8。
+- ✓ 已准入，Pod 却处于 Pending，原因 Insufficient nvidia.com/gpu。准入 17 卡，绑定 8 卡。
 
 ## 思考题
 
-- 为什么还没找到合适节点，nine 就能获得准入？
-- 配额翻倍能让九卡单 Pod 放得下吗？
+- V100 请求为什么没有 Pod？
+- 提高配额能让单机放下 9 卡吗？
 
 **[下一章 → 03 集群队列 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue-zh)**
 

@@ -1,15 +1,16 @@
 ## Lab complete · 03
 
-Queue usage measures admitted demand. Track both that demand and scheduled requests when sizing a shared platform.
+Increasing quota changed admission without adding hardware. Next, control which teams can reach a queue.
 
-- ✓ four → WaitingForQuota · 2 cards left
-- ✓ six + four → Running · 10 of 16 used
-- ✓ six → Complete · four → Running · 4 of 16 used
+- ✓ RESERVED 6 · USED 6 · FREE 2.
+- ✓ WaitingForQuota · USED 6 · FREE 2 · 58 GPUs available on nodes.
+- ✓ Both Running · USED 10 · FREE 6 · same UID.
+- ✓ QUOTA 8 · USED 4 · FREE 4.
 
 ## Check your understanding
 
-- What else could let four start without raising quota?
-- Did expanding the quota create any new nodes?
+- How much quota would be just enough for both Jobs?
+- Would raising only the CPU quota help?
 
 **[Next lab → 04 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue)**
 

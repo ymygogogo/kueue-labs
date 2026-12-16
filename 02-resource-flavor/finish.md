@@ -1,15 +1,16 @@
 ## Lab complete · 02
 
-Size single-Pod requests against node capacity as well as pool quota. In production, split a distributed job across compatible workers.
+Start with the Workload reason. If admitted, follow PodScheduled to the node. Next, put a ceiling on team demand.
 
-- ✓ on-a → A100 · on-h → H100 · 4 GPUs bound
-- ✓ nine → Admitted=True · Pod Pending · 13 admitted vs 4 bound
-- ✓ train → Running on A100 · 12 admitted and 12 bound
+- ✓ gpu-a100 is assigned. A100 usage rises to 4, H100 stays at 2.
+- ✓ NoMatchingFlavor · no Pod · total usage stays at 6.
+- ✓ The replacement runs on A100. Total usage rises to 8.
+- ✓ Admitted=True · Pod Pending · Insufficient nvidia.com/gpu. 17 admitted, 8 bound.
 
 ## Check your understanding
 
-- Why could Kueue admit nine before the scheduler found a node?
-- Would doubling the quota make a single nine-GPU Pod fit?
+- Why does a V100 request produce no Pod?
+- Would a higher quota make nine cards fit on one node?
 
 **[Next lab → 03 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue)**
 

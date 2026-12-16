@@ -1,17 +1,20 @@
-触发 six 的完成 Stage，真实 Job 控制器记录成功。队列用量降至 4，four 继续运行。
+## 确定是哪种资源不足
+
+汇总两个请求。逐项比较 CPU、内存和 GPU 的需求与额度。
 
 ```
-lab job complete six -n tenant-a
-kubectl wait -n tenant-a job/six --for=condition=Complete --timeout=90s
-lab status
+kubectl get jobs -n tenant-a -o json | jq '.items[].spec.template.spec.containers[].resources.requests'
+kubectl get clusterqueue tenant-a-cq -o json | jq '.status | {flavorsReservation,flavorsUsage}'
 ```{{exec}}
 
 **预期结果**
 
-> six 已完成，four 仍在运行，已用 4/16 卡。
+> 20 CPU 小于 128，160 GiB 小于 1 TiB，只有 GPU 的 10 超过 8。
+
+只有 GPU 成为瓶颈。预留仍为 6，说明等待中的请求未计入。
 
 **排查建议**
 
-检查 lab inspect stages 及 Workload 的 Finished 条件。
+逐项对照 requests 与 nominalQuota。
 
 `lab check 5`{{exec}}

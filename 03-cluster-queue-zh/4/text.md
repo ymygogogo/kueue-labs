@@ -1,41 +1,29 @@
-只把 GPU nominalQuota 提到 16。Kueue 自动重试 four，预期两个 Pod 都在运行，合计占用 10 卡。
+## 剩两卡，再申请四卡
 
-**expanded**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ClusterQueue
-metadata:
-  name: tenant-a-cq
-spec:
-  namespaceSelector:
-    matchLabels:
-      labs.kueue.dev/tenant: tenant-a
-  resourceGroups:
-    - coveredResources: [cpu, memory, nvidia.com/gpu]
-      flavors:
-        - name: gpu-a100
-          resources:
-            - name: cpu
-              nominalQuota: "128"
-            - name: memory
-              nominalQuota: 1Ti
-            - name: nvidia.com/gpu
-              nominalQuota: "16"
-```
+提交四卡任务并记录 UID。排队请求会增加 USED 吗？
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/expanded.yaml
-lab jobs
-lab status
+kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
+lab remember train-a-02 -n tenant-a
+lab check 4
+lab trace train-a-02 -n tenant-a
+lab gpu
 ```{{exec}}
 
 **预期结果**
 
-> 两个任务都在运行，已用 10/16 卡。
+> 任务等待配额，已用 6，剩余 2。节点上还有 58 卡。
+
+四卡请求需要完整预留，剩余两卡无法满足。
 
 **排查建议**
 
-先检查 generation 和条件，无需重复提交任务。
+用 kubectl describe workloads -n tenant-a 查看 QuotaReserved。
 
-`lab check 4`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-a train-a-02**
+
+`cat /opt/kueue-labs/resources/train-a-02.yaml`{{exec}}

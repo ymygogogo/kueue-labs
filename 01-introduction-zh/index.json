@@ -1,6 +1,6 @@
 {
-  "title": "01. Kueue 入门",
-  "description": "集群还有 56 张空闲卡，为什么一个四卡任务连 Pod 都没有？用 25～30 分钟搭建团队队列，让两个训练任务先后运行。",
+  "title": "01. 安装与架构",
+  "description": "Job 是谁暂停的？用 20 分钟对照两次未指定队列的提交，追踪 Webhook、控制器和调度器。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,59 +17,44 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "认识组件",
+        "title": "找到真实控制器",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "发现 API",
+        "title": "验证 Webhook 会修改请求",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "定义 A100 资源类型",
+        "title": "查看控制器策略和权限",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "给团队划出八卡预算",
+        "title": "搭建最小准入路径",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "接入租户命名空间",
+        "title": "没有默认队列时会怎样？",
         "text": "5/text.md",
         "verify": "5/verify.sh"
       },
       {
-        "title": "提交八卡训练任务",
+        "title": "用明确指定的队列占满配额",
         "text": "6/text.md",
         "verify": "6/verify.sh"
       },
       {
-        "title": "区分准入和绑定",
+        "title": "同样不写标签，换到 A 队",
         "text": "7/text.md",
         "verify": "7/verify.sh"
       },
       {
-        "title": "让第二个任务排队",
+        "title": "追踪恢复过程",
         "text": "8/text.md",
         "verify": "8/verify.sh"
-      },
-      {
-        "title": "释放第一个任务的配额",
-        "text": "9/text.md",
-        "verify": "9/verify.sh"
-      },
-      {
-        "title": "验证排队任务自动恢复",
-        "text": "10/text.md",
-        "verify": "10/verify.sh"
-      },
-      {
-        "title": "核对最终账单",
-        "text": "11/text.md",
-        "verify": "11/verify.sh"
       }
     ],
     "finish": {

@@ -1,17 +1,18 @@
 ## 实验完成 · 04
 
-审计命名空间标签和队列绑定的修改权限，配合 Kubernetes RBAC 使用 Kueue 策略。
+队列名在命名空间内生效。生产中要用 RBAC 限制成员标签的修改权限。下一章按 UID 追踪单个任务。
 
-- ✓ A 使用 8 张 A100，B 使用 8 张 H100。
-- ✓ test-b 显示 Misconfigured，train-b 继续运行。
-- ✓ test-b 进入运行状态，A 占 8 卡，B 占 9 卡。
+- ✓ 两个 default 都处于激活状态，分别指向各自的集群队列。
+- ✓ A 落到 A100，B 落到 H100，两队各用 4/8。
+- ✓ 原因为 Misconfigured，没有对应 Pod，B 仍用 4/8。
+- ✓ 原任务在 H100 启动。B 占 5/8，A 仍占 4/8。
 
 ## 思考题
 
-- 为什么两个团队可以使用同名队列？
-- 哪个标签决定租户归属？谁应有权修改？
+- 如何区分两个 default？
+- 看哪个条件可以区分标签错误与配额不足？
 
-**[下一章 → 05 任务与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh)**
+**[下一章 → 05 追踪 Job 与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 

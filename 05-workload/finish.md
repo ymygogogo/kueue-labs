@@ -1,15 +1,16 @@
 ## Lab complete · 05
 
-Use UIDs to correlate retries. Check admission, scheduling and completion separately. Simulated success proves controller behavior only.
+Use the Job UID to follow ownership, Workload conditions to explain admission and the Pod to prove placement. In production monitor queue delay separately from startup delay.
 
-- ✓ Job UID matches the UID of the Workload owner.
-- ✓ Admitted=True · suspend=false · 8 GPUs reserved
-- ✓ Pod Succeeded → Job Complete → Workload Finished · usage 0
+- ✓ suspended=true, WaitingForQuota, pod=-.
+- ✓ Same UID, reserved=True, admitted=True, USED=4.
+- ✓ The original Job owns a Running Pod on an A100 node.
+- ✓ Both Jobs completed. USED and RESERVED return to 0. All 64 simulated GPUs are free.
 
 ## Check your understanding
 
-- Why use a UID when two Jobs have the same name over time?
-- Which condition proves quota release and which counter confirms it?
+- Why can a Job exist without a Pod?
+- How can you prove the same Job resumed?
 
 [All labs](https://killercoda.com/kueue)
 

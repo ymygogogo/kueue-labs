@@ -1,53 +1,34 @@
-撤回 nine，再提交一个八卡 Job。队列优先尝试列表中的 gpu-a100。保留前两个任务，再次对照准入用量与节点请求量。
+## 指定型号运行
 
-**train**
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: train
-  namespace: tenant-a
-  labels:
-    kueue.x-k8s.io/queue-name: default
-spec:
-  suspend: true
-  template:
-    metadata:
-      labels:
-        labs.kueue.dev/simulation: gpu-job
-        labs.kueue.dev/action: hold
-    spec:
-      restartPolicy: Never
-      nodeSelector:
-        labs.kueue.dev/node-type: virtual-gpu
-      tolerations:
-        - key: kwok.x-k8s.io/node
-          operator: Equal
-          value: fake
-          effect: NoSchedule
-      containers:
-        - name: train
-          image: busybox:1.37.0
-          command: ["sleep", "3600"]
-          resources:
-            requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-            limits: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-```
+两个任务各申请两卡，只改变型号选择器。对照分配的 Flavor 与实际节点。
 
 ```
-kubectl delete job nine -n tenant-a --ignore-not-found --cascade=foreground --timeout=90s
-kubectl apply -f /opt/kueue-labs/resources/train.yaml
-kubectl get pods,workloads -n tenant-a -o wide
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-a100.yaml
+kubectl apply -f /opt/kueue-labs/resources/train-h100.yaml
+lab check 5
+lab workloads
+lab jobs
+lab quota
 ```{{exec}}
 
 **预期结果**
 
-> train 在 A100 上运行。准入用量与已绑定量都为 12 卡。
+> 两个任务分别落到 A100 和 H100，各占 2 卡。
+
+Pod 的型号选择器在预留前排除了另一种卡。
 
 **排查建议**
 
-等待旧 Workload 消失，检查是否仍有整台 A100 空闲。
+用 lab trace train-h100 -n tenant-a 对照选择器与分配结果。
 
-`lab check 5`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-a train-a100**
+
+`cat /opt/kueue-labs/resources/train-a100.yaml`{{exec}}
+
+**Job · tenant-a train-h100**
+
+`cat /opt/kueue-labs/resources/train-h100.yaml`{{exec}}

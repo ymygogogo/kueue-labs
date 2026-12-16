@@ -1,17 +1,28 @@
-Expect QuotaReserved and Admitted to be True, gpu-a100 assigned and suspend false. The 8 GPUs count against tenant-a-cq even before binding.
+## Occupy eight cards
+
+Keep a pretraining run alive while a researcher submits a smaller experiment.
 
 ```
-kubectl describe workloads -n tenant-a
-kubectl get job train -n tenant-a -o yaml
-lab status
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+lab check 2
+lab quota
+lab jobs
 ```{{exec}}
 
 **Expected result**
 
-> Admitted=True · suspend=false · 8 GPUs reserved
+> USED reaches 8 and FREE reaches 0.
+
+KWOK keeps the simulated Pod running until you signal completion.
 
 **Troubleshooting**
 
-Check queue labels and admission conditions with lab inspect queues.
+Inspect lab trace train-a-01 -n tenant-a.
 
-`lab check 2`{{exec}}
+---
+
+View full manifests (optional)
+
+**Job · tenant-a train-a-01**
+
+`cat /opt/kueue-labs/resources/train-a-01.yaml`{{exec}}

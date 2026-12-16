@@ -1,44 +1,29 @@
-The hostname selector pins this unqueued Pod to gpu-a100-01. Its toleration allows placement. Expect Running and 8 GPUs requested on that node. The scheduler binds the Pod and KWOK reports its state without starting sleep.
+## Use all of A’s budget
 
-**full**
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: full
-  namespace: default
-spec:
-  restartPolicy: Never
-  nodeSelector:
-    labs.kueue.dev/node-type: virtual-gpu
-    kubernetes.io/hostname: gpu-a100-01
-  tolerations:
-    - key: kwok.x-k8s.io/node
-      operator: Equal
-      value: fake
-      effect: NoSchedule
-  containers:
-    - name: train
-      image: busybox:1.37.0
-      command: ["sleep", "3600"]
-      resources:
-        requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-        limits: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-```
+A starts pretraining. Will this consume the entire cluster or just A’s budget?
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/full.yaml
-kubectl get pod full -o wide
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+lab check 2
+lab jobs
+lab quota
 lab gpu
 ```{{exec}}
 
 **Expected result**
 
-> full → gpu-a100-01 · Running · FREE 0
+> train-a-01 Running · A 8/8 · B 0/8 · 56 GPUs free.
+
+A Pod bound to one A100 node. The other three A100 nodes still offer 24 GPUs.
 
 **Troubleshooting**
 
-Inspect kubectl describe pod full for selector or taint failures.
+Check the assigned node with lab trace train-a-01 -n tenant-a.
 
-`lab check 2`{{exec}}
+---
+
+View full manifests (optional)
+
+**Job · tenant-a train-a-01**
+
+`cat /opt/kueue-labs/resources/train-a-01.yaml`{{exec}}

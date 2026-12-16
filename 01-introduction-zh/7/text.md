@@ -1,17 +1,28 @@
-QuotaReserved 表示预留配额，Admitted 允许 Job 恢复。随后调度器为创建出来的 Pod 选节点。请对照 admission 中的 Flavor 和 Pod 所在的节点。
+## 同样不写标签，换到 A 队
+
+对照 train-default 与 train-plain。两个 Job 都未写队列标签，同样请求 4 卡。查看 A 中实际保存的标签。
 
 ```
-kubectl describe workloads -n tenant-a
-kubectl get pods -n tenant-a -o wide
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-default.yaml
+lab check 7
+kubectl get job train-default -n tenant-a --show-labels
+lab trace train-default -n tenant-a
 ```{{exec}}
 
 **预期结果**
 
-> QuotaReserved 和 Admitted 都为 True，train 为 Running，集群剩余 56 卡。
+> API 自动补上 queue-name=default。任务因 WaitingForQuota 暂停，没有 Pod。
+
+此配置下名为 default 的 LocalQueue 触发自动分配。迁移到其他集群时要核实版本和控制策略。
 
 **排查建议**
 
-Job 仍暂停就查 Workload。Pod 已创建却 Pending 就查 PodScheduled 和事件。
+对照提交清单和 kubectl get job train-default -n tenant-a -o yaml。
 
-`lab check 7`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-a train-default**
+
+`cat /opt/kueue-labs/resources/train-default.yaml`{{exec}}

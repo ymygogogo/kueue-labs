@@ -1,40 +1,28 @@
-The namespaceSelector matches tenant-a. The resource group accounts for CPU, memory and GPUs under one flavor. Expect Active with nominalQuota 8 for GPUs.
+## Create an eight-GPU pool
 
-**pool**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ClusterQueue
-metadata:
-  name: tenant-a-cq
-spec:
-  namespaceSelector:
-    matchLabels:
-      labs.kueue.dev/tenant: tenant-a
-  resourceGroups:
-    - coveredResources: [cpu, memory, nvidia.com/gpu]
-      flavors:
-        - name: gpu-a100
-          resources:
-            - name: cpu
-              nominalQuota: "128"
-            - name: memory
-              nominalQuota: 1Ti
-            - name: nvidia.com/gpu
-              nominalQuota: "8"
-```
+The team owns eight A100 cards in the budget. Read nominalQuota for GPU, CPU and memory in the same resource group.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/pool.yaml
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
+lab check 1
+lab quota
+kubectl get clusterqueue tenant-a-cq -o json | jq .spec.resourceGroups
 ```{{exec}}
 
 **Expected result**
 
-> tenant-a-cq → Active=True · GPU quota 8
+> Active queue · 8 GPUs · 128 CPU · 1 TiB memory.
+
+coveredResources lists what Kueue accounts for together. Each resource has its own limit in this flavor.
 
 **Troubleshooting**
 
-Inspect Active conditions and check the flavor name.
+Check gpu-a100 and Active conditions.
 
-`lab check 1`{{exec}}
+---
+
+View full manifests (optional)
+
+**ClusterQueue ·  tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-clusterqueue.yaml`{{exec}}

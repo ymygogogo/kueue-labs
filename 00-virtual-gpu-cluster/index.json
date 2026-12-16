@@ -1,6 +1,6 @@
 {
-  "title": "00. Build a Virtual GPU Cluster",
-  "description": "Can a team test a 64-GPU platform on two machines? In 25 minutes, observe real scheduling decisions and simulated Pod transitions.",
+  "title": "00. Quick Start",
+  "description": "Why can Team B start a four-GPU Job while Team A waits for the same model? Test two independent queues in 10–15 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,34 +17,39 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Read the node map",
+        "title": "Read the two budgets",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Fill one machine",
+        "title": "Use all of A’s budget",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Request one more GPU",
+        "title": "Will a second Pod appear?",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Watch the scheduler retry",
+        "title": "Change only the tenant",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "Introduce a quota",
+        "title": "Finish the first run",
         "text": "5/text.md",
         "verify": "5/verify.sh"
       },
       {
-        "title": "Return all eight GPUs",
+        "title": "Did the original Job resume?",
         "text": "6/text.md",
         "verify": "6/verify.sh"
+      },
+      {
+        "title": "Settle both queues",
+        "text": "7/text.md",
+        "verify": "7/verify.sh"
       }
     ],
     "finish": {

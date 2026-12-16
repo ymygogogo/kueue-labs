@@ -17,15 +17,10 @@ CRDs register APIs. RBAC grants the controller access. The Deployment runs the c
 ## B · Manual install
 
 ```
-cd /opt/kueue-labs || exit 1
 lab prepare &&
-kubectl apply --server-side -f controller.yaml &&
-kubectl wait crd/stages.kwok.x-k8s.io --for=condition=Established --timeout=60s &&
-lab check kwok &&
-kubectl apply -f stages.yaml &&
-lab check stages &&
-kubectl apply -f nodes/ &&
-lab check nodes &&
+lab install kwok &&
+lab install stages &&
+lab install nodes &&
 lab gpu
 ```{{exec}}
 
@@ -38,20 +33,53 @@ mv manual.yaml manifests.yaml
 ```{{exec}}
 
 ```
-cd /opt/kueue-labs || exit 1
 lab compatible &&
-lab prepare-kueue &&
-kubectl apply --server-side -f kueue.yaml &&
-kubectl wait -n kueue-system --for=condition=Available deployment/kueue-controller-manager --timeout=300s
-kubectl -n kueue-system get pods,svc,endpointslices
-kubectl get crd | grep kueue
-for attempt in {1..30}; do
-  if lab check core; then break; fi
-  echo "Webhook ($attempt/30)"
-  sleep 2
-done
+lab install kueue &&
 lab check core
 ```{{exec}}
+
+**Namespace · tenant-a**
+
+`cat /opt/kueue-labs/resources/tenant-a.yaml`{{exec}}
+
+`lab prerequisite tenant-a`{{exec}}
+
+**Namespace · tenant-b**
+
+`cat /opt/kueue-labs/resources/tenant-b.yaml`{{exec}}
+
+`lab prerequisite tenant-b`{{exec}}
+
+**ResourceFlavor · gpu-a100**
+
+`cat /opt/kueue-labs/resources/gpu-a100.yaml`{{exec}}
+
+`lab prerequisite gpu-a100`{{exec}}
+
+**ClusterQueue · tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-clusterqueue.yaml`{{exec}}
+
+`lab prerequisite team-a-clusterqueue`{{exec}}
+
+**ClusterQueue · tenant-b-cq**
+
+`cat /opt/kueue-labs/resources/team-b-clusterqueue.yaml`{{exec}}
+
+`lab prerequisite team-b-clusterqueue`{{exec}}
+
+**LocalQueue · default**
+
+`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}
+
+`lab prerequisite team-a-localqueue`{{exec}}
+
+**LocalQueue · default**
+
+`cat /opt/kueue-labs/resources/team-b-localqueue.yaml`{{exec}}
+
+`lab prerequisite team-b-localqueue`{{exec}}
+
 ## C · Verify
 
 ```

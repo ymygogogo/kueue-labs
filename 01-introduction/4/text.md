@@ -1,40 +1,48 @@
-The cluster has 32 A100 GPUs. Give one team eight. The ClusterQueue groups CPU, memory and GPU under the same flavor. Its namespaceSelector limits which namespaces can use the budget.
+## Build a minimal path
 
-**pool**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ClusterQueue
-metadata:
-  name: tenant-a-cq
-spec:
-  namespaceSelector:
-    matchLabels:
-      labs.kueue.dev/tenant: tenant-a
-  resourceGroups:
-    - coveredResources: [cpu, memory, nvidia.com/gpu]
-      flavors:
-        - name: gpu-a100
-          resources:
-            - name: cpu
-              nominalQuota: "128"
-            - name: memory
-              nominalQuota: 1Ti
-            - name: nvidia.com/gpu
-              nominalQuota: "8"
-```
+Create two namespaces but give only A a default LocalQueue. Route it to an eight-GPU A100 queue.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/pool.yaml
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
+kubectl apply -f /opt/kueue-labs/resources/gpu-a100.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 4
+lab queues
+lab quota
 ```{{exec}}
 
 **Expected result**
 
-> tenant-a-cq → Active=True · nominalQuota 8
+> Only tenant-a/default exists. Its ClusterQueue is active.
+
+The namespace selector gates access to the ClusterQueue. B has no default entry point.
 
 **Troubleshooting**
 
-Read the Active condition and verify that gpu-a100 exists.
+Inspect kubectl describe localqueue default -n tenant-a.
 
-`lab check 4`{{exec}}
+---
+
+View full manifests (optional)
+
+**Namespace ·  tenant-a**
+
+`cat /opt/kueue-labs/resources/tenant-a.yaml`{{exec}}
+
+**Namespace ·  tenant-b**
+
+`cat /opt/kueue-labs/resources/tenant-b.yaml`{{exec}}
+
+**ResourceFlavor ·  gpu-a100**
+
+`cat /opt/kueue-labs/resources/gpu-a100.yaml`{{exec}}
+
+**ClusterQueue ·  tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-clusterqueue.yaml`{{exec}}
+
+**LocalQueue · tenant-a default**
+
+`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}

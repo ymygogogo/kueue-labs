@@ -1,18 +1,20 @@
-工具只给受管虚拟节点上归属该 Job 的运行中 Pod 加标签。预期 Pod Succeeded、Job Complete、Workload Finished，预留和准入用量均归零。
+## 核对归属关系
+
+先打印 Job UID，再找出拥有相同 owner UID 的那一行。
 
 ```
-lab job complete train -n tenant-a
-kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
-lab jobs
-lab status
+kubectl get job train-a-02 -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
+kubectl get workloads -n tenant-a -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].uid
 ```{{exec}}
 
 **预期结果**
 
-> Pod 成功退出，Job 为 Complete，Workload 为 Finished，用量归零。
+> 只有一个 Workload 归属于该 Job。
+
+删除重建可以复用名称，UID 会变。
 
 **排查建议**
 
-若未完成，检查 pod-complete Stage 和 Job 事件。
+检查 Workload 的 metadata.ownerReferences。
 
 `lab check 4`{{exec}}

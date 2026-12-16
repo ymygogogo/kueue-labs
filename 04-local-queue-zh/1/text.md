@@ -1,65 +1,33 @@
-LocalQueue 受命名空间约束。两队都使用 default，分别指向各自的 ClusterQueue。预期两个入口都处于 Active。
+## 定义两个租户
 
-**a**
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-a
-  labels:
-    labs.kueue.dev/tenant: tenant-a
-```
-
-**b**
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-b
-  labels:
-    labs.kueue.dev/tenant: tenant-b
-```
-
-**lq-a**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: LocalQueue
-metadata:
-  name: default
-  namespace: tenant-a
-spec:
-  clusterQueue: tenant-a-cq
-```
-
-**lq-b**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: LocalQueue
-metadata:
-  name: default
-  namespace: tenant-b
-spec:
-  clusterQueue: tenant-b-cq
-```
+对照 Namespace 标签和队列的 namespaceSelector。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a.yaml
-kubectl apply -f /opt/kueue-labs/resources/b.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-b.yaml
-lab queues
+kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
+lab check 1
+kubectl get ns tenant-a tenant-b --show-labels
+kubectl get clusterqueues -o json | jq '.items[].spec.namespaceSelector'
 ```{{exec}}
 
 **预期结果**
 
-> 两个 default 队列指向不同的 ClusterQueue。
+> 两个租户标签值分别为 tenant-a 和 tenant-b。
+
+选择器限定可使用集群队列的命名空间。
 
 **排查建议**
 
-检查 clusterQueue 名称和租户标签。
+检查 labs.kueue.dev/tenant 键名。
 
-`lab check 1`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Namespace ·  tenant-a**
+
+`cat /opt/kueue-labs/resources/tenant-a.yaml`{{exec}}
+
+**Namespace ·  tenant-b**
+
+`cat /opt/kueue-labs/resources/tenant-b.yaml`{{exec}}

@@ -1,17 +1,34 @@
-Restore the label without resubmitting. Expect the same test-b Job to start on H100. Tenant B uses 9 GPUs while A remains at 8.
+## Compare equal requests
+
+Send four GPUs per team with no product selector. Read the flavor and node for each.
 
 ```
-kubectl label ns tenant-b labs.kueue.dev/tenant=tenant-b --overwrite
+kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
+kubectl apply -f /opt/kueue-labs/resources/train-b-01.yaml
+lab check 4
+lab workloads
 lab jobs
-lab status
+lab quota
 ```{{exec}}
 
 **Expected result**
 
-> test-b → Running · tenant A uses 8 and B uses 9
+> A → A100 · B → H100 · each uses 4/8.
+
+The two routes assign different flavors even though both Jobs use default.
 
 **Troubleshooting**
 
-Inspect Workload events and LocalQueue status if reconciliation stalls.
+Compare the two ClusterQueue flavor lists.
 
-`lab check 4`{{exec}}
+---
+
+View full manifests (optional)
+
+**Job · tenant-a train-a-02**
+
+`cat /opt/kueue-labs/resources/train-a-02.yaml`{{exec}}
+
+**Job · tenant-b train-b-01**
+
+`cat /opt/kueue-labs/resources/train-b-01.yaml`{{exec}}

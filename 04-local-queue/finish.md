@@ -1,15 +1,16 @@
 ## Lab complete · 04
 
-Audit who can change namespace labels and queue bindings. Use Kubernetes RBAC alongside Kueue policies.
+Queue names have namespace scope. Control edits to membership labels with RBAC. Next, trace one Job by UID.
 
-- ✓ A → 8 A100 GPUs · B → 8 H100 GPUs
-- ✓ test-b → Misconfigured · train-b still Running
-- ✓ test-b → Running · tenant A uses 8 and B uses 9
+- ✓ Both default queues are active with distinct targets.
+- ✓ A → A100 · B → H100 · each uses 4/8.
+- ✓ Misconfigured · no Pod · B still uses 4/8.
+- ✓ The original Job runs on H100. B uses 5/8 and A stays at 4/8.
 
 ## Check your understanding
 
-- Why can both teams use the same queue name?
-- Which label controls membership and who should be allowed to edit it?
+- What distinguishes two queues called default?
+- Which condition separates a label mismatch from insufficient quota?
 
 **[Next lab → 05 Job & Workload](https://killercoda.com/kueue/scenario/05-workload)**
 

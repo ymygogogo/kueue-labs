@@ -1,52 +1,28 @@
-queue-name 标签选择 default。初始 suspend=true 让 Kueue 先检查配额，再由 Job 控制器创建 Pod。GPU 的请求量与上限相同。找出归属 train 的 Workload。
+## 用明确指定的队列占满配额
 
-**train**
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: train
-  namespace: tenant-a
-  labels:
-    kueue.x-k8s.io/queue-name: default
-spec:
-  suspend: true
-  template:
-    metadata:
-      labels:
-        labs.kueue.dev/simulation: gpu-job
-        labs.kueue.dev/action: hold
-    spec:
-      restartPolicy: Never
-      nodeSelector:
-        labs.kueue.dev/node-type: virtual-gpu
-      tolerations:
-        - key: kwok.x-k8s.io/node
-          operator: Equal
-          value: fake
-          effect: NoSchedule
-      containers:
-        - name: train
-          image: busybox:1.37.0
-          command: ["sleep", "3600"]
-          resources:
-            requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-            limits: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-```
+A 队明确指定 queue-name=default，申请 8 卡。找出 Workload、准入结果和绑定节点。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/train.yaml
-kubectl get job train -n tenant-a
-kubectl get workloads -n tenant-a
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+lab check 6
+lab trace train-a-01 -n tenant-a
+lab gpu
 ```{{exec}}
 
 **预期结果**
 
-> default 队列出现归属 train 的 Workload。
+> A 使用 8/8，节点累计已绑定 12 卡。
+
+多出的 4 卡来自 B 的普通任务。排查容量要同时看节点请求和队列用量。
 
 **排查建议**
 
-首次查询为空时只需重跑查询，核对队列标签与命名空间。
+用 lab summary 排查额外任务。
 
-`lab check 6`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-a train-a-01**
+
+`cat /opt/kueue-labs/resources/train-a-01.yaml`{{exec}}

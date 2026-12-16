@@ -1,18 +1,19 @@
-Change the running Pod’s action label from hold to complete. The KWOK Stage reports success, the Job controller marks Complete and Kueue releases all 8 GPUs. This models an exit for policy testing.
+## Did the original Job resume?
+
+Compare the UID with your earlier note. Wait for the check before reading both budgets.
 
 ```
-lab job complete train -n tenant-a
-kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
-lab gpu
-lab status
+lab check 6
+lab trace train-a-02 -n tenant-a
+lab jobs
 ```{{exec}}
 
 **Expected result**
 
-> train → Complete · queue usage 0 · FREE 64
+> Same UID · suspended=false · both teams use 4/8.
+
+The original Job resumed without resubmission. A’s usage moved directly from eight to four as observed after reconciliation.
 
 **Troubleshooting**
 
-Wait for Running before issuing the command. Inspect lab inspect stages if it stalls.
-
-`lab check 6`{{exec}}
+Compare the old Job UID and current Workload owner. Do not recreate the Job.

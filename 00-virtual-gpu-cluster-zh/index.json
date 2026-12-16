@@ -1,6 +1,6 @@
 {
-  "title": "00. 搭建虚拟 GPU 集群",
-  "description": "两台机器如何验证 64 卡平台的调度策略？用 25 分钟观察真实的调度决策和模拟的 Pod 状态变化。",
+  "title": "00. 快速体验 Kueue",
+  "description": "同样申请 4 张 A100，为什么 B 队能跑，A 队却要等？用 10～15 分钟验证两支团队的配额隔离。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,34 +17,39 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "读懂节点分布",
+        "title": "先分清集群余量和团队额度",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "占满一台机器",
+        "title": "A 队先用完 8 卡",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "再申请一张卡",
+        "title": "还剩 56 卡，为什么没有第二个 Pod？",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "观察调度重试",
+        "title": "同样申请 4 卡，换成 B 队",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "引入队列配额",
+        "title": "只结束 A 的第一个任务",
         "text": "5/text.md",
         "verify": "5/verify.sh"
       },
       {
-        "title": "归还八张卡",
+        "title": "原来排队的任务恢复了吗？",
         "text": "6/text.md",
         "verify": "6/verify.sh"
+      },
+      {
+        "title": "归还两队的额度",
+        "text": "7/text.md",
+        "verify": "7/verify.sh"
       }
     ],
     "finish": {

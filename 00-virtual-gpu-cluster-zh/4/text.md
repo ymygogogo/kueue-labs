@@ -1,17 +1,29 @@
-删除大 Pod 后，调度器因资源释放而重试。原来的 extra 应绑定到 gpu-a100-01，该节点剩 7 卡。
+## 同样申请 4 卡，换成 B 队
+
+换到 B 队的 default 入口提交相同请求。A 队更早提交的任务会挡住它吗？
 
 ```
-kubectl delete pod full --ignore-not-found
-kubectl wait pod/extra --for=condition=Ready --timeout=90s
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-b-01.yaml
+lab check 4
+lab jobs
+lab quota
+lab workloads
 ```{{exec}}
 
 **预期结果**
 
-> extra 变为 Running，gpu-a100-01 空闲 7 卡。
+> A 的第二个任务仍为 Queued，B 的任务 Running，使用 4/8。
+
+两个 ClusterQueue 独立核算。两队使用相同型号，结果差异来自各自剩余的预算。
 
 **排查建议**
 
-检查 full 是否仍在终止，并查看近期事件。
+运行 lab queues 核对两个 default 分别指向哪个 ClusterQueue。
 
-`lab check 4`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-b train-b-01**
+
+`cat /opt/kueue-labs/resources/train-b-01.yaml`{{exec}}

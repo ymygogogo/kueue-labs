@@ -1,34 +1,23 @@
-Select virtual A100 nodes. nodeLabels constrain placement after admission and nodeTaints let Kueue check tolerations early. The flavor alone allocates no quota.
+## Read the control policy
 
-**a100**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ResourceFlavor
-metadata:
-  name: gpu-a100
-spec:
-  nodeLabels:
-    labs.kueue.dev/node-type: virtual-gpu
-    nvidia.com/gpu.product: NVIDIA-A100
-  nodeTaints:
-    - key: kwok.x-k8s.io/node
-      value: fake
-      effect: NoSchedule
-```
+Find the service account, policy and the scope of four core APIs. Follow a namespace request into a shared budget.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a100.yaml
-kubectl get resourceflavor gpu-a100 -o yaml
-lab nodes
+kubectl -n kueue-system get deploy kueue-controller-manager -o jsonpath='{.spec.template.spec.serviceAccountName}'
+echo
+kubectl get clusterrolebindings -o name | grep kueue
+kubectl -n kueue-system get cm kueue-manager-config -o json | jq -r '.data[]' | head -30
+kubectl api-resources --api-group=kueue.x-k8s.io
 ```{{exec}}
 
 **Expected result**
 
-> gpu-a100 → NVIDIA-A100 · 4 matching nodes
+> LocalQueue and Workload are namespaced. ResourceFlavor and ClusterQueue are cluster scoped.
+
+CRDs register APIs. RBAC grants the service account access. A ConfigMap supplies controller settings.
 
 **Troubleshooting**
 
-Check name and nodeLabels.
+Use lab inventory --crds and lab inspect config.
 
 `lab check 3`{{exec}}

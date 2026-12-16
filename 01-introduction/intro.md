@@ -1,14 +1,14 @@
 <p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/01-introduction-zh">中文</a></p>
 
-Why does a four-GPU Job have no Pod when 56 GPUs are free? Build a team queue and run two training Jobs in 25–30 minutes.
+Who suspends a Job? Compare two unlabeled submissions in 20 minutes and trace the webhook, controller and scheduler.
 
-Install KWOK and Kueue. You will create a flavor, both queues and two Jobs.
+Use manual setup to inspect the pinned manifests. Start with no tenant queues.
 
 **Lab** · Two real nodes run Kubernetes, KWOK and Kueue. Eight virtual nodes advertise 64 simulated GPUs. Pods on them run no containers.
 
 ```text
-Job → Workload → LocalQueue
-default → tenant-a-cq → gpu-a100
-Admitted=True → Pod → kube-scheduler
-KWOK → Succeeded → quota released
+Job → Webhook → Workload
+LocalQueue → ClusterQueue → Flavor
+Admitted → Job controller → Pod
+kube-scheduler → Node
 ```

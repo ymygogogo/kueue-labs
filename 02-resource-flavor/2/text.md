@@ -1,51 +1,27 @@
-Both flavors select virtual nodes with different product labels. nodeTaints lets Kueue evaluate tolerations before admission. Expect two ResourceFlavors.
+## Describe A100
 
-**a100**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ResourceFlavor
-metadata:
-  name: gpu-a100
-spec:
-  nodeLabels:
-    labs.kueue.dev/node-type: virtual-gpu
-    nvidia.com/gpu.product: NVIDIA-A100
-  nodeTaints:
-    - key: kwok.x-k8s.io/node
-      value: fake
-      effect: NoSchedule
-```
-
-**h100**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ResourceFlavor
-metadata:
-  name: gpu-h100
-spec:
-  nodeLabels:
-    labs.kueue.dev/node-type: virtual-gpu
-    nvidia.com/gpu.product: NVIDIA-H100
-  nodeTaints:
-    - key: kwok.x-k8s.io/node
-      value: fake
-      effect: NoSchedule
-```
+Map gpu-a100 to the NVIDIA-A100 product label and the virtual node type.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a100.yaml
-kubectl apply -f /opt/kueue-labs/resources/h100.yaml
-kubectl get resourceflavors -o yaml
+kubectl apply -f /opt/kueue-labs/resources/gpu-a100.yaml
+lab check 2
+kubectl get resourceflavor gpu-a100 -o json | jq .spec
 ```{{exec}}
 
 **Expected result**
 
-> gpu-a100 and gpu-h100 share a taint and select different products.
+> nodeLabels selects NVIDIA-A100.
+
+nodeTaints lets Kueue consider the toleration before admission.
 
 **Troubleshooting**
 
-Compare the exact spelling of NVIDIA-A100 and NVIDIA-H100 with node labels.
+Compare keys with gpu-a100-01 labels.
 
-`lab check 2`{{exec}}
+---
+
+View full manifests (optional)
+
+**ResourceFlavor ·  gpu-a100**
+
+`cat /opt/kueue-labs/resources/gpu-a100.yaml`{{exec}}

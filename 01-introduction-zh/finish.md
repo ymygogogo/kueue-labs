@@ -1,17 +1,16 @@
 ## 实验完成 · 01
 
-你在不扩容、不重新提交任务的情况下，让 four 自动获得了配额。
+提交后要查看 API 中保存的 Job。默认队列会改变管理范围。下一章验证不同 GPU 型号如何匹配。
 
-- ✓ tenant-a-cq 为 Active=True，GPU nominalQuota 为 8。
-- ✓ four 的 suspend=true，原因 WaitingForQuota，没有对应 Pod。团队用量仍为 8/8。
-- ✓ four 的 UID 不变，suspend=false，Pod 变为 Running，团队用量降至 4/8。
-- ✓ 两个 Job 均为 Complete，GPU 预留量为 0，集群空闲 64 卡。
+- ✓ API 返回 true，试提交没有落库。
+- ✓ Pod 为 Running，没有对应 Workload 和队列，A 用量为 0。
+- ✓ API 自动补上 queue-name=default。任务因 WaitingForQuota 暂停，没有 Pod。
+- ✓ 准入成功，暂停解除，Pod 为 Running，队列用量为 4。
 
 ## 思考题
 
-- 为什么还有 56 张空闲卡，four 却没有 Pod？
-- 谁决定 Job 能否启动，谁决定 Pod 落在哪个节点？
-- 再增加一台 A100 节点会改变团队的八卡配额吗？
+- 未写队列标签的 Job 怎么也会占用配额？
+- 获得准入后，谁创建 Pod？
 
 **[下一章 → 02 资源类型 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor-zh)**
 

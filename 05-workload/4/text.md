@@ -1,18 +1,20 @@
-The helper labels only matching running Pods on managed virtual nodes. Expect Pod Succeeded, Job Complete and Workload Finished. Both reserved and admitted GPU totals return to zero.
+## Match the owner UID
+
+Find the row whose owner UID matches the Job UID printed first.
 
 ```
-lab job complete train -n tenant-a
-kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
-lab jobs
-lab status
+kubectl get job train-a-02 -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
+kubectl get workloads -n tenant-a -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].uid
 ```{{exec}}
 
 **Expected result**
 
-> Pod Succeeded → Job Complete → Workload Finished · usage 0
+> Exactly one Workload belongs to this Job.
+
+A recreated Job may reuse a name. Its UID changes.
 
 **Troubleshooting**
 
-Check the pod-complete Stage and Job events if the transition stalls.
+Inspect metadata.ownerReferences on each Workload.
 
 `lab check 4`{{exec}}

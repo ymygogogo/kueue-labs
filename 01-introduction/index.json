@@ -1,6 +1,6 @@
 {
-  "title": "01. Kueue Introduction",
-  "description": "Why does a four-GPU Job have no Pod when 56 GPUs are free? Build a team queue and run two training Jobs in 25–30 minutes.",
+  "title": "01. Architecture & Installation",
+  "description": "Who suspends a Job? Compare two unlabeled submissions in 20 minutes and trace the webhook, controller and scheduler.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,59 +17,44 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Components",
+        "title": "Locate the real controllers",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "API discovery",
+        "title": "Follow a webhook request",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Define the A100 flavor",
+        "title": "Read the control policy",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Set a team budget",
+        "title": "Build a minimal path",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "Connect the namespace",
+        "title": "Submit outside the queue",
         "text": "5/text.md",
         "verify": "5/verify.sh"
       },
       {
-        "title": "Submit an eight-GPU training run",
+        "title": "Fill A’s queue",
         "text": "6/text.md",
         "verify": "6/verify.sh"
       },
       {
-        "title": "Distinguish admission from binding",
+        "title": "Repeat without a label in A",
         "text": "7/text.md",
         "verify": "7/verify.sh"
       },
       {
-        "title": "Queue a second request",
+        "title": "Watch controllers reconcile",
         "text": "8/text.md",
         "verify": "8/verify.sh"
-      },
-      {
-        "title": "Release the reservation",
-        "text": "9/text.md",
-        "verify": "9/verify.sh"
-      },
-      {
-        "title": "Prove automatic admission",
-        "text": "10/text.md",
-        "verify": "10/verify.sh"
-      },
-      {
-        "title": "Audit the final balance",
-        "text": "11/text.md",
-        "verify": "11/verify.sh"
       }
     ],
     "finish": {

@@ -1,16 +1,21 @@
-先对照对象作用域，再读请求路径。一个集群级的 ClusterQueue 可以接受来自不同命名空间的 LocalQueue。
+## 验证 Webhook 会修改请求
+
+向 API 试提交一个指定队列且 suspend=false 的 Job。查看返回字段，然后查询已保存的 Job。
 
 ```
-kubectl api-resources --api-group=kueue.x-k8s.io
-kubectl explain clusterqueue.spec.resourceGroups
+kubectl get endpointslices -n kueue-system
+sed '/namespace: tenant-a/d' /opt/kueue-labs/resources/train-a-01.yaml | sed 's/suspend: true/suspend: false/' | kubectl create --dry-run=server -n default -f - -o json | jq .spec.suspend
+kubectl get jobs -n default
 ```{{exec}}
 
 **预期结果**
 
-> ClusterQueue 的 NAMESPACED 为 false，LocalQueue 和 Workload 为 true。
+> API 返回 true，试提交没有落库。
+
+Webhook 可以在存储前修改请求。对比输入与返回值，才能验证实际修改行为。
 
 **排查建议**
 
-检查 lab inventory --crds。
+运行 lab inspect webhook 和 lab check webhook。
 
 `lab check 2`{{exec}}

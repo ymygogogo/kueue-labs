@@ -1,18 +1,18 @@
 ## 实验完成 · 00
 
-排查空闲卡无法使用的问题时，对照 PodScheduled 和 Workload Admitted。CUDA、吞吐和驱动测试仍需真实硬件。
+节点有空闲卡，团队却可能没有可用配额。先查队列和 Workload，再查节点。下一章追踪是谁暂停了 Job。
 
-- ✓ 8 台节点各 8 卡，共 64 卡。每种型号各占 32 卡。
-- ✓ extra 为 Pending，原因 Unschedulable，其他节点合计仍空闲 56 卡。
-- ✓ extra 变为 Running，gpu-a100-01 空闲 7 卡。
-- ✓ train 为 Complete，队列用量归零，FREE 恢复到 64。
+- ✓ suspended=true，原因 WaitingForQuota，pod 显示横线。A 仍用 8/8。
+- ✓ A 的第二个任务仍为 Queued，B 的任务 Running，使用 4/8。
+- ✓ UID 没变，suspended=false，两个团队各用 4/8。
+- ✓ 三个任务全部完成，两队均为 0/8，集群空闲 64 卡。
 
 ## 思考题
 
-- 为什么还剩 56 张卡，extra 却要等待？
-- 没有容器进程，谁上报了 Running？
+- 什么证据能排除 Pod 选不到节点？
+- 为什么 B 后提交却先启动？加节点会提高 A 的配额吗？
 
-**[下一章 → 01 Kueue 入门](https://killercoda.com/kueue/scenario/01-introduction-zh)**
+**[下一章 → 01 安装与架构](https://killercoda.com/kueue/scenario/01-introduction-zh)**
 
 下一章会打开独立集群，请在新环境中安装该章依赖。
 

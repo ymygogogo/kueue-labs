@@ -1,54 +1,33 @@
-A100 池还剩 14 卡。单 Pod 申请 9 卡能通过准入，但单机放不下。预期 Pod 为 Pending，事件出现 Insufficient nvidia.com/gpu。对照队列已用的 13 卡与已绑定的 4 卡。
+## 为两种卡分别分配额度
 
-**nine**
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: nine
-  namespace: tenant-a
-  labels:
-    kueue.x-k8s.io/queue-name: default
-spec:
-  suspend: true
-  template:
-    metadata:
-      labels:
-        labs.kueue.dev/simulation: gpu-job
-        labs.kueue.dev/action: hold
-    spec:
-      restartPolicy: Never
-      nodeSelector:
-        labs.kueue.dev/node-type: virtual-gpu
-        nvidia.com/gpu.product: NVIDIA-A100
-      tolerations:
-        - key: kwok.x-k8s.io/node
-          operator: Equal
-          value: fake
-          effect: NoSchedule
-      containers:
-        - name: train
-          image: busybox:1.37.0
-          command: ["sleep", "3600"]
-          resources:
-            requests: {cpu: "18", memory: 144Gi, nvidia.com/gpu: "9"}
-            limits: {cpu: "18", memory: 144Gi, nvidia.com/gpu: "9"}
-```
+A100 排在前，H100 排在后。各分配 16 卡，再接入 default 队列。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/nine.yaml
-kubectl get workloads -n tenant-a
-kubectl describe pods -n tenant-a -l job-name=nine
-lab status
+kubectl apply -f /opt/kueue-labs/resources/team-a-dual.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 4
+lab quota
+lab queues
 ```{{exec}}
 
 **预期结果**
 
-> nine 已准入，Pod 仍为 Pending。准入用量 13 卡，实际绑定 4 卡。
+> 同一队列显示两行，各有 16 卡配额，已用 0。
+
+同一个 ClusterQueue 为不同 Flavor 分别记账。
 
 **排查建议**
 
-Pod 出现后再次执行 describe。若 Job 暂停，先看 Workload 条件。
+检查 tenant-a-cq 的 Active 条件。
 
-`lab check 4`{{exec}}
+---
+
+查看完整清单（可选）
+
+**ClusterQueue ·  tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-dual.yaml`{{exec}}
+
+**LocalQueue · tenant-a default**
+
+`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}

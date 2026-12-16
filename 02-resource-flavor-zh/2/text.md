@@ -1,51 +1,27 @@
-两种 Flavor 都限定虚拟节点，产品标签各不相同。nodeTaints 让 Kueue 在准入前评估容忍条件。预期出现两个 ResourceFlavor。
+## 定义 A100 类型
 
-**a100**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ResourceFlavor
-metadata:
-  name: gpu-a100
-spec:
-  nodeLabels:
-    labs.kueue.dev/node-type: virtual-gpu
-    nvidia.com/gpu.product: NVIDIA-A100
-  nodeTaints:
-    - key: kwok.x-k8s.io/node
-      value: fake
-      effect: NoSchedule
-```
-
-**h100**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ResourceFlavor
-metadata:
-  name: gpu-h100
-spec:
-  nodeLabels:
-    labs.kueue.dev/node-type: virtual-gpu
-    nvidia.com/gpu.product: NVIDIA-H100
-  nodeTaints:
-    - key: kwok.x-k8s.io/node
-      value: fake
-      effect: NoSchedule
-```
+把 gpu-a100 映射到 NVIDIA-A100 和虚拟节点类型。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a100.yaml
-kubectl apply -f /opt/kueue-labs/resources/h100.yaml
-kubectl get resourceflavors -o yaml
+kubectl apply -f /opt/kueue-labs/resources/gpu-a100.yaml
+lab check 2
+kubectl get resourceflavor gpu-a100 -o json | jq .spec
 ```{{exec}}
 
 **预期结果**
 
-> 两个 Flavor 声明相同污点，产品标签不同。
+> nodeLabels 指向 NVIDIA-A100。
+
+nodeTaints 让 Kueue 在准入前检查容忍条件。
 
 **排查建议**
 
-逐字对照节点上的 NVIDIA-A100 和 NVIDIA-H100 标签。
+与 gpu-a100-01 的标签逐项对照。
 
-`lab check 2`{{exec}}
+---
+
+查看完整清单（可选）
+
+**ResourceFlavor ·  gpu-a100**
+
+`cat /opt/kueue-labs/resources/gpu-a100.yaml`{{exec}}

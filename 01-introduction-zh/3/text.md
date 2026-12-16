@@ -1,34 +1,23 @@
-选择虚拟 A100 节点。nodeLabels 会约束准入后的节点选择，nodeTaints 让 Kueue 提前检查容忍条件。此时还没有划分配额。
+## 查看控制器策略和权限
 
-**a100**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ResourceFlavor
-metadata:
-  name: gpu-a100
-spec:
-  nodeLabels:
-    labs.kueue.dev/node-type: virtual-gpu
-    nvidia.com/gpu.product: NVIDIA-A100
-  nodeTaints:
-    - key: kwok.x-k8s.io/node
-      value: fake
-      effect: NoSchedule
-```
+找出运行身份、控制策略以及四种 API 的作用域，沿着命名空间请求追踪到集群预算。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a100.yaml
-kubectl get resourceflavor gpu-a100 -o yaml
-lab nodes
+kubectl -n kueue-system get deploy kueue-controller-manager -o jsonpath='{.spec.template.spec.serviceAccountName}'
+echo
+kubectl get clusterrolebindings -o name | grep kueue
+kubectl -n kueue-system get cm kueue-manager-config -o json | jq -r '.data[]' | head -30
+kubectl api-resources --api-group=kueue.x-k8s.io
 ```{{exec}}
 
 **预期结果**
 
-> gpu-a100 匹配 NVIDIA-A100，共 4 台节点。
+> LocalQueue 和 Workload 属于命名空间，ResourceFlavor 和 ClusterQueue 属于集群。
+
+CRD 注册 API，RBAC 向服务账号授权，ConfigMap 提供控制策略。
 
 **排查建议**
 
-核对名称与 nodeLabels。
+用 lab inventory --crds 和 lab inspect config 核对。
 
 `lab check 3`{{exec}}

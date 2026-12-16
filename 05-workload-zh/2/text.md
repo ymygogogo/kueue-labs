@@ -1,17 +1,28 @@
-预期 QuotaReserved 和 Admitted 为 True，分配 gpu-a100，suspend 变为 false。即使绑定尚未完成，8 卡也已计入 tenant-a-cq。
+## 占满八卡额度
+
+先让预训练持续运行，为研究员的小实验制造排队条件。
 
 ```
-kubectl describe workloads -n tenant-a
-kubectl get job train -n tenant-a -o yaml
-lab status
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+lab check 2
+lab quota
+lab jobs
 ```{{exec}}
 
 **预期结果**
 
-> Admitted=True，suspend=false，预留 8 卡。
+> USED 升至 8，FREE 降至 0。
+
+KWOK 让模拟 Pod 保持运行，直到你触发完成。
 
 **排查建议**
 
-用 lab inspect queues 核对队列标签和准入条件。
+检查 lab trace train-a-01 -n tenant-a。
 
-`lab check 2`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-a train-a-01**
+
+`cat /opt/kueue-labs/resources/train-a-01.yaml`{{exec}}

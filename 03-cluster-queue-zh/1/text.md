@@ -1,40 +1,28 @@
-namespaceSelector 匹配 tenant-a。资源组在同一 Flavor 下核算 CPU、内存与 GPU。预期 Active，GPU nominalQuota 为 8。
+## 建立八卡预算
 
-**pool**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ClusterQueue
-metadata:
-  name: tenant-a-cq
-spec:
-  namespaceSelector:
-    matchLabels:
-      labs.kueue.dev/tenant: tenant-a
-  resourceGroups:
-    - coveredResources: [cpu, memory, nvidia.com/gpu]
-      flavors:
-        - name: gpu-a100
-          resources:
-            - name: cpu
-              nominalQuota: "128"
-            - name: memory
-              nominalQuota: 1Ti
-            - name: nvidia.com/gpu
-              nominalQuota: "8"
-```
+团队预算是 8 张 A100。在同一个资源组里找到 GPU、CPU 和内存各自的 nominalQuota。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/pool.yaml
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
+lab check 1
+lab quota
+kubectl get clusterqueue tenant-a-cq -o json | jq .spec.resourceGroups
 ```{{exec}}
 
 **预期结果**
 
-> tenant-a-cq 已激活，GPU 配额为 8。
+> 队列已激活，额度为 8 GPU、128 CPU、1 TiB 内存。
+
+coveredResources 声明共同核算的资源，每种资源在该 Flavor 下都有独立额度。
 
 **排查建议**
 
-查看 Active 条件和 Flavor 名称。
+检查 gpu-a100 和 Active 条件。
 
-`lab check 1`{{exec}}
+---
+
+查看完整清单（可选）
+
+**ClusterQueue ·  tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-clusterqueue.yaml`{{exec}}

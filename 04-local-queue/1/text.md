@@ -1,65 +1,33 @@
-A LocalQueue is namespaced. Both teams use default, each pointing to its own ClusterQueue. Expect two active entries.
+## Create tenant identities
 
-**a**
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-a
-  labels:
-    labs.kueue.dev/tenant: tenant-a
-```
-
-**b**
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: tenant-b
-  labels:
-    labs.kueue.dev/tenant: tenant-b
-```
-
-**lq-a**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: LocalQueue
-metadata:
-  name: default
-  namespace: tenant-a
-spec:
-  clusterQueue: tenant-a-cq
-```
-
-**lq-b**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: LocalQueue
-metadata:
-  name: default
-  namespace: tenant-b
-spec:
-  clusterQueue: tenant-b-cq
-```
+Compare each namespace label to the matching namespaceSelector.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/a.yaml
-kubectl apply -f /opt/kueue-labs/resources/b.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-b.yaml
-lab queues
+kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
+lab check 1
+kubectl get ns tenant-a tenant-b --show-labels
+kubectl get clusterqueues -o json | jq '.items[].spec.namespaceSelector'
 ```{{exec}}
 
 **Expected result**
 
-> Two default queues with distinct ClusterQueue targets.
+> The two labels are tenant-a and tenant-b.
+
+The selector limits which namespaces may use a ClusterQueue.
 
 **Troubleshooting**
 
-Check clusterQueue names and tenant labels.
+Check the labs.kueue.dev/tenant key.
 
-`lab check 1`{{exec}}
+---
+
+View full manifests (optional)
+
+**Namespace ·  tenant-a**
+
+`cat /opt/kueue-labs/resources/tenant-a.yaml`{{exec}}
+
+**Namespace ·  tenant-b**
+
+`cat /opt/kueue-labs/resources/tenant-b.yaml`{{exec}}

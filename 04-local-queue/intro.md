@@ -1,8 +1,8 @@
 <p align="center"><strong>English</strong> | <a href="https://killercoda.com/kueue/scenario/04-local-queue-zh">中文</a></p>
 
-In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.
+How do two teams use default and still land on different GPUs? Break one tenant label and repair it in 20 minutes.
 
-Prepare two flavors and independent 16-GPU queues. Create namespaces and LocalQueues yourself.
+Prepare two eight-GPU queues. A uses A100 and B uses H100. Create both tenant entry points yourself.
 
 **Lab** · Two real nodes run Kubernetes, KWOK and Kueue. Eight virtual nodes advertise 64 simulated GPUs. Pods on them run no containers.
 

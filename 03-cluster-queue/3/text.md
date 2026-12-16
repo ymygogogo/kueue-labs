@@ -1,52 +1,28 @@
-Four exceeds the two remaining cards. Expect WaitingForQuota, a suspended Job and no Pod for four. Idle nodes cannot change the queue budget.
+## Reserve six cards
 
-**four**
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: four
-  namespace: tenant-a
-  labels:
-    kueue.x-k8s.io/queue-name: default
-spec:
-  suspend: true
-  template:
-    metadata:
-      labels:
-        labs.kueue.dev/simulation: gpu-job
-        labs.kueue.dev/action: hold
-    spec:
-      restartPolicy: Never
-      nodeSelector:
-        labs.kueue.dev/node-type: virtual-gpu
-      tolerations:
-        - key: kwok.x-k8s.io/node
-          operator: Equal
-          value: fake
-          effect: NoSchedule
-      containers:
-        - name: train
-          image: busybox:1.37.0
-          command: ["sleep", "3600"]
-          resources:
-            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "4"}
-            limits: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "4"}
-```
+Submit six. Read RESERVED, USED and FREE after admission.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/four.yaml
-kubectl describe workloads -n tenant-a
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-six.yaml
+lab check 3
+lab quota
+lab jobs
 ```{{exec}}
 
 **Expected result**
 
-> four → WaitingForQuota · 2 cards left
+> RESERVED 6 · USED 6 · FREE 2.
+
+Reservation accounts for commitments. Usage accounts for admitted demand. They agree after this Job starts.
 
 **Troubleshooting**
 
-If a Pod appears check the active quota and whether six still holds a reservation.
+Inspect lab trace train-six -n tenant-a.
 
-`lab check 3`{{exec}}
+---
+
+View full manifests (optional)
+
+**Job · tenant-a train-six**
+
+`cat /opt/kueue-labs/resources/train-six.yaml`{{exec}}

@@ -1,54 +1,33 @@
-The A100 pool has 14 cards left. A single request for 9 fits its quota and becomes Admitted. No individual node has 9 GPUs. Expect Pending and an Insufficient nvidia.com/gpu event. Compare 13 GPUs of queue usage with 4 bound GPUs.
+## Give each model a budget
 
-**nine**
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: nine
-  namespace: tenant-a
-  labels:
-    kueue.x-k8s.io/queue-name: default
-spec:
-  suspend: true
-  template:
-    metadata:
-      labels:
-        labs.kueue.dev/simulation: gpu-job
-        labs.kueue.dev/action: hold
-    spec:
-      restartPolicy: Never
-      nodeSelector:
-        labs.kueue.dev/node-type: virtual-gpu
-        nvidia.com/gpu.product: NVIDIA-A100
-      tolerations:
-        - key: kwok.x-k8s.io/node
-          operator: Equal
-          value: fake
-          effect: NoSchedule
-      containers:
-        - name: train
-          image: busybox:1.37.0
-          command: ["sleep", "3600"]
-          resources:
-            requests: {cpu: "18", memory: 144Gi, nvidia.com/gpu: "9"}
-            limits: {cpu: "18", memory: 144Gi, nvidia.com/gpu: "9"}
-```
+List A100 first and H100 second. Give each 16 GPUs and connect the default queue.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/nine.yaml
-kubectl get workloads -n tenant-a
-kubectl describe pods -n tenant-a -l job-name=nine
-lab status
+kubectl apply -f /opt/kueue-labs/resources/team-a-dual.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 4
+lab quota
+lab queues
 ```{{exec}}
 
 **Expected result**
 
-> nine → Admitted=True · Pod Pending · 13 admitted vs 4 bound
+> Two rows, each with QUOTA 16 and USED 0.
+
+Each flavor has its own resource counters within this ClusterQueue.
 
 **Troubleshooting**
 
-Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first.
+Inspect Active on tenant-a-cq.
 
-`lab check 4`{{exec}}
+---
+
+View full manifests (optional)
+
+**ClusterQueue ·  tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-dual.yaml`{{exec}}
+
+**LocalQueue · tenant-a default**
+
+`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}

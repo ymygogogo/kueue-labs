@@ -1,19 +1,22 @@
-Find the controller on the real worker. The webhook processes incoming Job requests. The controller watches changes over time. EndpointSlices identify available backends.
+## Locate the real controllers
+
+Identify the real worker. Which Pods actually execute code? Compare their NODE column with lab nodes.
 
 ```
 lab nodes
 kubectl get pods -n kueue-system -o wide
-kubectl -n kueue-system get deploy,sa,configmaps,svc,endpointslices -o wide
-kubectl -n kueue-system logs deploy/kueue-controller-manager --tail=12
-lab check webhook
+kubectl get pods -n kube-system -l app=kwok-controller -o wide
+kubectl get deploy kwok-controller -n kube-system -o wide
 ```{{exec}}
 
 **Expected result**
 
-> Controller READY 1/1 on the real worker. The webhook check succeeds.
+> The real worker hosts Kueue and KWOK. Eight nodes advertise simulated GPUs.
+
+The Deployments pin controllers to real hardware. KWOK updates virtual Pod status without executing the image.
 
 **Troubleshooting**
 
-Check lab inspect webhook and Pod events.
+Check lab inspect controller and lab inspect kwok.
 
 `lab check 1`{{exec}}

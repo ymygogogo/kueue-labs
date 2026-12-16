@@ -17,15 +17,10 @@ CRD 注册 API，RBAC 授予控制器权限，Deployment 运行控制器，Servi
 ## B · 手动安装
 
 ```
-cd /opt/kueue-labs || exit 1
 lab prepare &&
-kubectl apply --server-side -f controller.yaml &&
-kubectl wait crd/stages.kwok.x-k8s.io --for=condition=Established --timeout=60s &&
-lab check kwok &&
-kubectl apply -f stages.yaml &&
-lab check stages &&
-kubectl apply -f nodes/ &&
-lab check nodes &&
+lab install kwok &&
+lab install stages &&
+lab install nodes &&
 lab gpu
 ```{{exec}}
 
@@ -38,20 +33,11 @@ mv manual.yaml manifests.yaml
 ```{{exec}}
 
 ```
-cd /opt/kueue-labs || exit 1
 lab compatible &&
-lab prepare-kueue &&
-kubectl apply --server-side -f kueue.yaml &&
-kubectl wait -n kueue-system --for=condition=Available deployment/kueue-controller-manager --timeout=300s
-kubectl -n kueue-system get pods,svc,endpointslices
-kubectl get crd | grep kueue
-for attempt in {1..30}; do
-  if lab check core; then break; fi
-  echo "Webhook ($attempt/30)"
-  sleep 2
-done
+lab install kueue &&
 lab check core
 ```{{exec}}
+
 ## C · 验证
 
 ```

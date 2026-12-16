@@ -1,40 +1,48 @@
-集群有 32 张 A100，团队只能使用 8 张。ClusterQueue 将 CPU、内存和 GPU 归到同一种 Flavor 下。namespaceSelector 决定哪些命名空间能使用这份预算。
+## 搭建最小准入路径
 
-**pool**
-
-```yaml
-apiVersion: kueue.x-k8s.io/v1beta2
-kind: ClusterQueue
-metadata:
-  name: tenant-a-cq
-spec:
-  namespaceSelector:
-    matchLabels:
-      labs.kueue.dev/tenant: tenant-a
-  resourceGroups:
-    - coveredResources: [cpu, memory, nvidia.com/gpu]
-      flavors:
-        - name: gpu-a100
-          resources:
-            - name: cpu
-              nominalQuota: "128"
-            - name: memory
-              nominalQuota: 1Ti
-            - name: nvidia.com/gpu
-              nominalQuota: "8"
-```
+创建两个命名空间，只有 A 拥有 default 入口，指向八卡 A100 队列。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/pool.yaml
-kubectl describe clusterqueue tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
+kubectl apply -f /opt/kueue-labs/resources/gpu-a100.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 4
+lab queues
+lab quota
 ```{{exec}}
 
 **预期结果**
 
-> tenant-a-cq 为 Active=True，GPU nominalQuota 为 8。
+> 只有 tenant-a/default 存在，对应集群队列已激活。
+
+namespaceSelector 控制集群队列的适用范围，B 没有默认入口。
 
 **排查建议**
 
-检查 Active 条件的 message，核对 gpu-a100 是否存在。
+用 kubectl describe localqueue default -n tenant-a 查看关联。
 
-`lab check 4`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Namespace ·  tenant-a**
+
+`cat /opt/kueue-labs/resources/tenant-a.yaml`{{exec}}
+
+**Namespace ·  tenant-b**
+
+`cat /opt/kueue-labs/resources/tenant-b.yaml`{{exec}}
+
+**ResourceFlavor ·  gpu-a100**
+
+`cat /opt/kueue-labs/resources/gpu-a100.yaml`{{exec}}
+
+**ClusterQueue ·  tenant-a-cq**
+
+`cat /opt/kueue-labs/resources/team-a-clusterqueue.yaml`{{exec}}
+
+**LocalQueue · tenant-a default**
+
+`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}

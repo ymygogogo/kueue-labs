@@ -1,16 +1,28 @@
-The scheduler chooses one A100 node. KWOK reports Running while the action label is hold. There is no training process or container log to inspect.
+## Submit the experiment
+
+Will Kubernetes create a Pod immediately? Save the Job UID locally for comparison.
 
 ```
-kubectl describe pods -n tenant-a -l job-name=train
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
+lab remember train-a-02 -n tenant-a
+lab check 3
+lab trace train-a-02 -n tenant-a
 ```{{exec}}
 
 **Expected result**
 
-> PodScheduled=True · Running on gpu-a100-0x
+> suspended=true, WaitingForQuota, pod=-.
+
+A suspended Job creates no new Pods. The scheduler has nothing to place.
 
 **Troubleshooting**
 
-Read PodScheduled and compare the assigned node with lab nodes.
+Check that train-a-01 still occupies eight cards.
 
-`lab check 3`{{exec}}
+---
+
+View full manifests (optional)
+
+**Job · tenant-a train-a-02**
+
+`cat /opt/kueue-labs/resources/train-a-02.yaml`{{exec}}

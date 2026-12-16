@@ -1,6 +1,6 @@
 {
   "title": "02. ResourceFlavor",
-  "description": "An admitted training Job never starts. Compare two GPU models, find the node limit and correct the request in 20 minutes.",
+  "description": "Which cards can this model use? Compare placement, an impossible product request and a single-Pod limit in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,29 +17,49 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Compare node pools",
+        "title": "Count cards by model",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Describe the models",
+        "title": "Describe A100",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Route two jobs",
+        "title": "Describe H100",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Diagnose an oversized Pod",
+        "title": "Give each model a budget",
         "text": "4/text.md",
         "verify": "4/verify.sh"
       },
       {
-        "title": "Right-size the request",
+        "title": "Pin the model",
         "text": "5/text.md",
         "verify": "5/verify.sh"
+      },
+      {
+        "title": "Let Kueue choose",
+        "text": "6/text.md",
+        "verify": "6/verify.sh"
+      },
+      {
+        "title": "Request a missing model",
+        "text": "7/text.md",
+        "verify": "7/verify.sh"
+      },
+      {
+        "title": "Correct the model",
+        "text": "8/text.md",
+        "verify": "8/verify.sh"
+      },
+      {
+        "title": "Compare a nine-GPU Pod",
+        "text": "9/text.md",
+        "verify": "9/verify.sh"
       }
     ],
     "finish": {

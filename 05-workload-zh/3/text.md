@@ -1,16 +1,28 @@
-调度器选中一台 A100 节点。action 标签为 hold 时，KWOK 维持 Running。这里没有实际训练进程或容器日志。
+## 提交四卡实验
+
+现在会立即出现 Pod 吗？把 Job UID 记录到本地，稍后对比。
 
 ```
-kubectl describe pods -n tenant-a -l job-name=train
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
+lab remember train-a-02 -n tenant-a
+lab check 3
+lab trace train-a-02 -n tenant-a
 ```{{exec}}
 
 **预期结果**
 
-> PodScheduled=True，运行在一台 gpu-a100-0x 节点上。
+> suspended 为 true，原因是 WaitingForQuota，pod 显示短横线。
+
+Job 暂停时不会创建新 Pod，调度器还没有收到请求。
 
 **排查建议**
 
-查看 PodScheduled，用 lab nodes 对照实际绑定节点。
+确认 train-a-01 仍占用八卡。
 
-`lab check 3`{{exec}}
+---
+
+查看完整清单（可选）
+
+**Job · tenant-a train-a-02**
+
+`cat /opt/kueue-labs/resources/train-a-02.yaml`{{exec}}
