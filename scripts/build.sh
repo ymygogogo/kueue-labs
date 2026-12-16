@@ -21,10 +21,14 @@ prose(){
         printf '\n**实验环境** · 两个真实节点运行 Kubernetes、KWOK 和 Kueue。8 个虚拟节点共声明 64 张模拟 GPU，虚拟节点上的 Pod 不执行容器。\n'
       fi;;
     environment) cat "templates/setup.$locale.md";;
-    exercise) jq -r --arg l "$locale" --argjson i "$number" '.[$l].body[$i-1]' "$course";;
+    exercise)
+      jq -r --arg l "$locale" --argjson i "$number" '
+        (if $l=="zh" then .zh else . end).steps[$i-1] | "## "+.' "$course"
+      echo
+      jq -r --arg l "$locale" --argjson i "$number" '.[$l].body[$i-1]' "$course";;
     result)
       jq -r --arg l "$locale" --argjson i "$number" --arg heading "$label" --arg expected "$expected" '
-        .[$l] | "", ("**"+$expected+"**"), "", ("> "+.expected[$i-1]), "", ("**"+$heading+"**"), "", .hints[$i|tostring]' "$course";;
+        .[$l] | "", ("**"+$expected+"**"), "", ("> "+.expected[$i-1]), "", .why[$i-1], "", ("**"+$heading+"**"), "", .hints[$i|tostring]' "$course";;
     finish)
       jq -r --arg l "$locale" --arg completed "$done_title" --arg review "$review" '
         ("## "+$completed+" · "+.id), "", .[$l].finish, "",
@@ -38,9 +42,9 @@ prose(){
   esac
 }
 example(){
-  printf '\n**%s**\n\n```yaml\n' "$1"
-  cat "resources/$1.yaml"
-  printf '```\n'
+  local path="$stage/resources/$1.yaml"
+  printf '\n**%s**\n\n' "$(yq -r '.kind + " · " + (.metadata.namespace // "") + " " + .metadata.name' "$path")"
+  printf '`cat /opt/kueue-labs/resources/%s.yaml`{{exec}}\n' "$1"
 }
 step(){
   mkdir -p "$out/$1"
@@ -56,15 +60,15 @@ for lesson in lessons/"${LAB:-}"*; do
   done
   stage=$tmp/files-$slug
   mkdir -p "$stage/resources"
-  jq '{id,deps,en:{plan:.en.plan,hints:.en.hints}}' "$course" > "$stage/course.json"
+  jq '{id,deps,en:{plan:.en.plan,hints:.en.hints,expected:.en.expected}}' "$course" > "$stage/course.json"
   cp templates/version "$stage"
   cp scripts/lab.sh "$stage/lab"
   cp scripts/check.sh "$stage/check"
   chmod 755 "$stage"/{lab,check}
   if [[ -s templates/sha256 ]]; then cp templates/sha256 "$stage"; fi
-  cp scripts/gpu.sh "$stage/"
+  cp scripts/{gpu,observe}.sh "$stage/"
   bash scripts/render-nodes.sh "$stage/nodes"
-  cp resources/train.yaml "$stage/resources"
+  cp resources/train-a-01.yaml "$stage/resources"
   for locale in en zh; do
     if [[ $locale == en ]]; then
       name=$slug
@@ -75,6 +79,7 @@ for lesson in lessons/"${LAB:-}"*; do
       continue_label='Next lab'
       catalog='All labs'
       fresh='The next lab opens in a fresh cluster. Install its prerequisites there.'
+      optional='View full manifests (optional)'
       label=Troubleshooting
       setup='Environment setup'
       guided='Guided install'
@@ -90,6 +95,7 @@ for lesson in lessons/"${LAB:-}"*; do
       continue_label=下一章
       catalog=返回课程目录
       fresh='下一章会打开独立集群，请在新环境中安装该章依赖。'
+      optional="查看完整清单（可选）"
       label=排查建议
       setup=环境准备
       guided=一键安装
@@ -125,28 +131,28 @@ for lesson in lessons/"${LAB:-}"*; do
       while read -r dep; do
         cp "resources/$dep.yaml" "$stage/resources"
         yq -o=json '.' "resources/$dep.yaml" > "$stage/resources/$dep.yaml.json"
-        example "$dep"
-        printf '\n`kubectl apply -f /opt/kueue-labs/resources/%s.yaml`{{exec}}\n' "$dep"
+        printf '\n**%s**\n\n' "$(yq -r '.kind + " · " + .metadata.name' "resources/$dep.yaml")"
+        printf '`cat /opt/kueue-labs/resources/%s.yaml`{{exec}}\n' "$dep"
+        printf '\n`lab prerequisite %s`{{exec}}\n' "$dep"
       done < <(jq -r '.deps[]' "$course")
-      echo "## C · $verify"
+      echo; echo "## C · $verify"
       printf '\n```\nlab inventory\nlab status\nlab check environment\n```{{exec}}\n'
     } > "$out/environment/text.md"
     for i in $(seq 1 "$(jq '.steps|length' "$course")"); do
       step "$i"
       {
         prose exercise "$i"
-        if [[ $slug == 00-* && $i == 1 ]]; then
-          printf '\n```yaml\n'
-          cat "$stage/nodes/gpu-a100-01.yaml"
-          printf '```\n'
-        fi
-        while read -r path; do
-          cp "resources/$path.yaml" "$stage/resources"
-          example "$path"
-        done < <(sed -n 's|^kubectl apply -f /opt/kueue-labs/resources/\(.*\).yaml$|\1|p' "$lesson/$i.sh")
         code "$lesson/$i.sh"
         prose result "$i"
-        printf '\n`lab check %s`{{exec}}\n' "$i"
+        grep -qx "lab check $i" "$lesson/$i.sh" || printf '\n`lab check %s`{{exec}}\n' "$i"
+        mapfile -t paths < <(sed -n 's|^kubectl apply -f /opt/kueue-labs/resources/\(.*\)\.yaml$|\1|p' "$lesson/$i.sh")
+        if ((${#paths[@]})); then
+          printf '\n---\n\n%s\n' "$optional"
+          for path in "${paths[@]}"; do
+            cp "resources/$path.yaml" "$stage/resources"
+            example "$path"
+          done
+        fi
       } > "$out/$i/text.md"
     done
     {

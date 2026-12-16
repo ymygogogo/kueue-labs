@@ -1,4 +1,5 @@
-kubectl apply -f /opt/kueue-labs/resources/nine.yaml
-kubectl get workloads -n tenant-a
-kubectl describe pods -n tenant-a -l job-name=nine
-lab status
+kubectl apply -f /opt/kueue-labs/resources/team-a-dual.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 4
+lab quota
+lab queues

@@ -12,9 +12,9 @@ else
 fi
 for src in lessons/"${LAB:-}"*; do
   slug=${src##*/}
-  jq -e '(.diagram|length>0) and ((.steps|length) as $n | (.recap|length>0 and all(.[]; .>=1 and .<=$n)) and (.zh.steps|length==$n) and ([.title,.zh.title,.steps[],.zh.steps[]]|all(.[];type=="string" and length>0)) and ([.zh,.en] | all(.[];
-    (.expected|length)==$n and (.questions|length>=2) and (.body|length)==$n and (.hints|length)==($n+1) and
-    ([.intro,.plan,.finish,.expected[],.questions[],.body[],.hints[]]|all(.[];type=="string" and length>0)))))' "$src/course.json" >/dev/null
+  jq -e '(.diagram|length>0) and ((.steps|length) as $n | (.observe|type=="array" and all(.[]; .>=1 and .<=$n)) and (.recap|length>0 and all(.[]; .>=1 and .<=$n)) and (.zh.steps|length==$n) and ([.title,.zh.title,.steps[],.zh.steps[]]|all(.[];type=="string" and length>0)) and ([.zh,.en] | all(.[];
+    (.why|length)==$n and (.expected|length)==$n and (.questions|length>=2) and (.body|length)==$n and (.hints|length)==($n+1) and
+    ([.intro,.plan,.finish,.why[],.expected[],.questions[],.body[],.hints[]]|all(.[];type=="string" and length>0)))))' "$src/course.json" >/dev/null
   for locale in en zh; do
     if [[ $locale == en ]]; then
       d=dist/$slug
@@ -42,11 +42,12 @@ for src in lessons/"${LAB:-}"*; do
     mkdir "$stage"
     sed '1,/^base64 -d/d;/^ARCHIVE$/,$d' "$d/background.sh" | base64 -d | tar xz -C "$stage"
     cmp scripts/lab.sh "$stage/lab"
+    cmp scripts/observe.sh "$stage/observe.sh"
     cmp scripts/check.sh "$stage/check"
     cmp scripts/gpu.sh "$stage/gpu.sh"
     [[ $(find "$stage/nodes" -name "*.yaml" | wc -l) == 8 ]]
     for node in "$stage"/nodes/*.yaml; do yq -e '.status.capacity."nvidia.com/gpu" == "8"' "$node" >/dev/null; done
-    if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,gpu.sh,course.json} "$d"/{foreground.sh,background.sh} "$src"/*.sh; then
+    if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,gpu.sh,observe.sh,course.json} "$d"/{foreground.sh,background.sh} "$src"/*.sh; then
       echo "Expected English-only metadata and runtime files" >&2
       exit 1
     fi

@@ -73,12 +73,9 @@ stages_ready(){
       .spec.selector.matchLabels["labs.kueue.dev/simulation"]=="gpu-job")' >/dev/null
 }
 gpu_ready(){
-  local count=8
-  if [[ ${1:-} == first ]]; then count=1; fi
   # Validate the full topology and both capacity fields.
-  k get nodes -l "$fake" -o json | jq -e --argjson count "$count" '
-    [.items[]|select($count==8 or .metadata.name=="gpu-a100-01")] |
-    length==$count and all(.[];
+  k get nodes -l "$fake" -o json | jq -e '
+    .items | length==8 and all(.[];
       .metadata.name as $name | .metadata.labels as $l |
       ([$name|capture("^gpu-(?<m>a100|h100)-0(?<i>[1-4])$")][0]) as $id |
       $id!=null and (
@@ -100,25 +97,52 @@ guard_nodes(){
     then .metadata.labels["labs.kueue.dev/managed-by"]=="kueue-labs" and .metadata.annotations["kwok.x-k8s.io/node"]=="fake"
     else true end)' >/dev/null
 }
+install_stages(){
+  local desired live missing
+  desired=$(k create --dry-run=client -f stages.yaml -o json | jq -sce '
+    [ .[] | if .kind=="List" then .items[] else . end ] | select(length==5)')
+  live=$(k get stages.kwok.x-k8s.io -o json)
+  missing=$(jq -ce --argjson desired "$desired" '
+    def normalized: .weight //= 0 | .next.statusSubresource //= "status";
+    (.items | INDEX(.metadata.name)) as $current |
+    [$desired[] as $d | $d.metadata.name as $name |
+       if $current[$name]==null then $d
+       elif ($current[$name].spec | normalized)!=($d.spec | normalized)
+       then error("[CONFLICT] Stage "+$name+" differs. Inspect with lab inspect stages")
+       else empty end]' <<<"$live")
+  if [[ $missing == '[]' ]]; then echo 'Reusing KWOK Stages'
+  else jq '{apiVersion:"v1",kind:"List",items:.}' <<<"$missing" | k create -f -; fi
+}
 setup_gpu(){
   local mode=$1
   guard_nodes
   if [[ $mode == all || $mode == kwok ]]; then
     prepare_kwok
-    k apply --server-side -f controller.yaml
+    local image
+    image=$(k -n kube-system get deploy kwok-controller --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}')
+    if [[ -n $image && $image != "registry.k8s.io/kwok/kwok:$kwok_version" ]]; then
+      echo "[CONFLICT] Expected KWOK $kwok_version, found $image"; return 1
+    fi
+    if [[ -z $image ]]; then k apply --server-side -f controller.yaml
+    else echo "Reusing KWOK $kwok_version"; fi
     waitfor 120 kwok_ready
     if [[ $mode == kwok ]]; then return; fi
   fi
   if [[ $mode == all || $mode == stages ]]; then
     kwok_ready
     if [[ $mode == stages ]]; then prepare_kwok; fi
-    k apply -f stages.yaml
+    install_stages
     waitfor 30 stages_ready
     if [[ $mode == stages ]]; then return; fi
   fi
   kwok_ready
   stages_ready
-  k apply -f nodes/
+  if gpu_ready; then echo 'Reusing virtual nodes'; return 0; fi
+  local file name
+  for file in nodes/*.yaml; do
+    name=$(k get -f "$file" --ignore-not-found -o name)
+    if [[ -z $name ]]; then k create -f "$file"; fi
+  done
   waitfor 60 gpu_ready
 }
 gpu_table(){

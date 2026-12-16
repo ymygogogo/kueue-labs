@@ -1,5 +1,4 @@
 lab nodes
 kubectl get pods -n kueue-system -o wide
-kubectl -n kueue-system get deploy,sa,configmaps,svc,endpointslices -o wide
-kubectl -n kueue-system logs deploy/kueue-controller-manager --tail=12
-lab check webhook
+kubectl get pods -n kube-system -l app=kwok-controller -o wide
+kubectl get deploy kwok-controller -n kube-system -o wide

@@ -1,5 +1,5 @@
-kubectl apply -f /opt/kueue-labs/resources/a.yaml
-kubectl apply -f /opt/kueue-labs/resources/b.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-b.yaml
-lab queues
+kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
+lab check 1
+kubectl get ns tenant-a tenant-b --show-labels
+kubectl get clusterqueues -o json | jq '.items[].spec.namespaceSelector'

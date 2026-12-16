@@ -1,4 +1,4 @@
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/six.yaml
-lab jobs
-lab status
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+lab check 2
+lab queues
+lab quota

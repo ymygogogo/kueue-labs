@@ -1,4 +1,2 @@
-lab job complete train -n tenant-a
-kubectl wait -n tenant-a job/train --for=condition=Complete --timeout=90s
-lab jobs
-lab status
+kubectl get job train-a-02 -n tenant-a -o jsonpath='{.metadata.uid}{"\n"}'
+kubectl get workloads -n tenant-a -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].uid

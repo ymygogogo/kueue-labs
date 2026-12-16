@@ -1,0 +1,19 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: tenant-b-cq
+spec:
+  namespaceSelector:
+    matchLabels:
+      labs.kueue.dev/tenant: tenant-b
+  resourceGroups:
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
+      flavors:
+        - name: gpu-a100
+          resources:
+            - name: cpu
+              nominalQuota: "128"
+            - name: memory
+              nominalQuota: 1Ti
+            - name: nvidia.com/gpu
+              nominalQuota: "8"

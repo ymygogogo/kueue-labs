@@ -17,6 +17,7 @@ waitfor(){
   done
 }
 source ./gpu.sh
+source ./observe.sh
 : "${kwok_version:?}"
 nodes(){ real_nodes; }
 verify(){
@@ -43,7 +44,7 @@ controller(){
 }
 webhook(){
   k -n "$sys" get endpointslices -o json | jq -e 'any(.items[];(.metadata.labels["kubernetes.io/service-name"]|contains("webhook")) and any(.endpoints[]?;.conditions.ready==true))' >/dev/null &&
-  sed '/namespace: tenant-a/d;s/suspend: true/suspend: false/;s/name: train$/name: kueue-lab-dry-run/' resources/train.yaml |
+  sed '/namespace: tenant-a/d;s/suspend: true/suspend: false/;s/name: train-a-01$/name: kueue-lab-dry-run/' resources/train-a-01.yaml |
     k create --dry-run=server -n default -f - -o json | jq -e '.spec.suspend==true' >/dev/null
 }
 core(){
@@ -115,8 +116,30 @@ report(){
 compatible(){
   local images
   images=$(k get deploy "$deploy" -n "$sys" --ignore-not-found -o jsonpath='{.spec.template.spec.containers[*].image}')
-  if [[ -n $images && " ${images//@/ } " != *":$version "* ]]; then
+  if [[ -n $images && ${images%%@*} != "registry.k8s.io/kueue/kueue:$version" ]]; then
     echo "Version conflict $images"; return 1
+  fi
+}
+prerequisite(){
+  local path="resources/$1.yaml" actual
+  jq -e --arg name "$1" '.deps|index($name)!=null' course.json >/dev/null
+  actual=$(k get -f "$path" --ignore-not-found -o json)
+  if [[ -z $actual ]]; then
+    k create -f "$path"
+  elif jq -e --slurpfile wanted "$path.json" '
+    $wanted[0] as $w |
+    if .kind=="Namespace" then .metadata.labels["labs.kueue.dev/tenant"]==$w.metadata.labels["labs.kueue.dev/tenant"]
+    elif .kind=="ResourceFlavor" then .spec.nodeLabels==$w.spec.nodeLabels and .spec.nodeTaints==$w.spec.nodeTaints
+    elif .kind=="ClusterQueue" then .spec.resourceGroups==$w.spec.resourceGroups and
+       .spec.namespaceSelector==$w.spec.namespaceSelector and (.spec.cohort//"")=="" and (.spec.stopPolicy//"None")=="None"
+    else .spec.clusterQueue==$w.spec.clusterQueue and (.spec.stopPolicy//"None")=="None" end' <<<"$actual" >/dev/null; then
+    echo "Reusing $1"
+  else
+    echo "[CONFLICT] $path. No changes made to this object."
+    jq -c '{expected:(.spec//.metadata.labels)}' "$path.json"
+    jq -c '{actual:(.spec//.metadata.labels)}' <<<"$actual"
+    echo "Inspect: kubectl get -f /opt/kueue-labs/$path -o yaml"
+    return 1
   fi
 }
 install(){
@@ -127,6 +150,7 @@ install(){
   trap 'echo "Failed. Inspect $log then run lab retry"' ERR
   echo "Checking both nodes and target $version"
   nodes
+  compatible
   case $1 in
     all) setup_gpu all;;
     kwok|stages|nodes) setup_gpu "$1"; return;;
@@ -135,7 +159,7 @@ install(){
   echo "Verifying manifest $url"
   fetch
   pin manifests.yaml kueue.yaml
-  local x existing
+  local x
   compatible
   if [[ $1 != deps ]]; then
     if core 2>/dev/null && report --json | jq -e 'all(.[]|select(.source=="KUEUE");.state!="Missing")' >/dev/null; then echo 'Reusing Kueue'
@@ -149,11 +173,7 @@ install(){
   waitfor 120 core
   if [[ $1 != kueue ]]; then
     for x in $(deps); do
-      existing=$(k get -f "resources/$x.yaml" --ignore-not-found -o name)
-      if [[ -z $existing ]]; then
-        echo "kubectl apply -f resources/$x.yaml"
-        k apply -f "resources/$x.yaml"
-      else echo "Reusing $x"; fi
+      prerequisite "$x"
     done
     echo 'Checking chapter resources and queues'
     waitfor 60 ./check environment
@@ -184,12 +204,22 @@ case ${1:-help} in
     echo 'Run lab install or follow manual steps. Details: lab plan --full'
     if [[ ${2:-} == --full ]]; then prepare_kwok; fetch; report --plan; fi;;
   compatible) compatible;;
+  prerequisite) prerequisite "${2:?resource}";;
   prepare) guard_nodes; prepare_kwok;;
   prepare-kueue) verify manifests.yaml; pin manifests.yaml kueue.yaml;;
   nodes) k get nodes -L nvidia.com/gpu.product,topology.kubernetes.io/zone,labs.kueue.dev/rack;;
   gpu) gpu_table;;
-  jobs) k get jobs,workloads,pods -A -o wide;;
+  quota) quota_table;;
+  jobs|workloads) job_table "$1";;
+  trace) [[ $# == 4 && $3 == -n ]] || { echo 'Usage: lab trace JOB -n NAMESPACE'; exit 2; }
+         job_table trace "$2" "$4"; quota_table;;
+  summary) summary;;
   queues) k get clusterqueues,localqueues -A;;
+  remember)
+    [[ $# == 4 && $3 == -n && $4 =~ ^tenant-[ab]$ && $2 =~ ^[a-z0-9-]+$ ]]
+    uid=$(k -n "$4" get job "$2" -o json | jq -er .metadata.uid)
+    if [[ -s "$4-$2.uid" ]]; then [[ $(cat "$4-$2.uid") == "$uid" ]] || { echo "[FAIL] Job was replaced"; exit 1; }
+    else echo "$uid" > "$4-$2.uid"; fi;;
   job) shift; complete "$@";;
   fetch) fetch;;
   verify-manifest) path=${2:?file}; [[ $path == /* ]] || path=$OLDPWD/$path; verify "$path";;
@@ -220,11 +250,15 @@ case ${1:-help} in
       stages) waitfor 45 stages_ready;;
       nodes) waitfor 90 gpu_ready;;
       core) core;;
-      *) if waitfor 15 ./check "${2:?step}"; then echo "[ OK ] Check passed"
-         else "$0" hint "$2"; exit 1; fi;;
+      *) if waitfor 45 ./check "${2:?step}"; then echo "[ OK ] Check passed"
+         else
+           jq -r --arg s "$2" 'if $s=="environment" then .en.plan else .en.expected[($s|tonumber)-1] end | "Expected: "+.' course.json
+           echo "Actual state (inspect with lab summary)"
+           if ! summary; then echo "Check lab inventory and lab logs"; fi
+           "$0" hint "$2"; exit 1; fi;;
     esac;;
   hint) jq -r --arg s "${2:-environment}" '.en.hints[$s]//.en.plan' course.json;;
   *) echo 'Installation and diagnostics'
-     echo 'lab nodes | gpu | jobs | queues | job complete NAME -n NAMESPACE | inspect kwok|stages'
+     echo 'lab nodes | gpu | jobs | workloads | quota | summary | trace JOB -n NAMESPACE | queues | job complete NAME -n NAMESPACE | inspect kwok|stages'
      echo 'lab plan [--full] | install [kwok|stages|nodes|kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N';;
 esac

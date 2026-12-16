@@ -2,84 +2,140 @@
   "id": "04",
   "title": "LocalQueue",
   "deps": [
-    "a100",
-    "h100",
-    "expanded",
-    "pool-b"
+    "gpu-a100",
+    "gpu-h100",
+    "team-a-clusterqueue",
+    "team-b-h100"
   ],
   "steps": [
-    "Create two entry points",
-    "Compare the placements",
-    "Break tenant membership",
-    "Restore routing"
+    "Create tenant identities",
+    "Connect A",
+    "Reuse the name in B",
+    "Compare equal requests",
+    "Break the membership label",
+    "Request one more GPU",
+    "Locate the mismatch",
+    "Repair B without resubmitting"
   ],
   "zh": {
-    "title": "本地队列 LocalQueue",
-    "intro": "用 20 分钟给两个团队提供同名提交入口，定位租户路由故障。",
-    "plan": "预设两种型号和各 16 卡的独立集群队列，亲手创建命名空间及 LocalQueue。",
-    "finish": "审计命名空间标签和队列绑定的修改权限，配合 Kubernetes RBAC 使用 Kueue 策略。",
+    "title": "租户入口 LocalQueue",
+    "intro": "两个团队都向 default 提交，为什么会落到不同型号？用 20 分钟复现并修复租户标签错误。",
+    "plan": "预先准备两个八卡队列。A 使用 A100，B 使用 H100。命名空间和入口由你创建。",
+    "finish": "队列名在命名空间内生效。生产中要用 RBAC 限制成员标签的修改权限。下一章按 UID 追踪单个任务。",
+    "questions": [
+      "如何区分两个 default？",
+      "看哪个条件可以区分标签错误与配额不足？"
+    ],
     "steps": [
-      "创建两个入口",
-      "比较落点",
-      "模拟租户标签错误",
-      "恢复路由"
+      "定义两个租户",
+      "创建 A 的入口",
+      "B 也使用同名入口",
+      "提交等量请求",
+      "模拟标签误改",
+      "有余量却无法提交新任务？",
+      "定位不匹配的字段",
+      "只修复标签，保留原任务"
     ],
     "body": [
-      "LocalQueue 受命名空间约束。两队都使用 default，分别指向各自的 ClusterQueue。预期两个入口都处于 Active。",
-      "两个 Job 都没有指定型号，各申请 8 卡。选中的 Flavor 注入产品选择器。预期 A 落到 A100，B 落到 H100，独立计量。",
-      "修改命名空间标签，使其不再匹配 tenant-b-cq。已运行的 Job 保留准入。即便配额充足，新的一卡请求也会显示 Misconfigured。",
-      "只恢复标签，无需重新提交。原 test-b 应在 H100 上启动，B 使用 9 卡，A 仍占 8 卡。"
+      "对照 Namespace 标签和队列的 namespaceSelector。",
+      "在 tenant-a 创建 default。此时 B 的命名空间里也有它吗？",
+      "在 tenant-b 也使用 default，令 spec.clusterQueue 指向 tenant-b-cq。",
+      "每队申请 4 卡，不指定型号。对照每个 Workload 的 Flavor 和 Pod 所在节点。",
+      "将 B 的租户标签改为 blocked，保持队列与任务不变。检查已经运行的 Pod。",
+      "B 还剩 4 卡。提交一个单卡任务，记录 UID。哪个条件失败了？",
+      "对照选择器和实时标签。按最初的租户规划，应修复哪一处？",
+      "恢复 B 的标签，核对等待任务的 UID 及两队的用量变化。"
+    ],
+    "expected": [
+      "两个租户标签值分别为 tenant-a 和 tenant-b。",
+      "只有 tenant-a/default。",
+      "两个 default 都处于激活状态，分别指向各自的集群队列。",
+      "A 落到 A100，B 落到 H100，两队各用 4/8。",
+      "标签不再匹配，两个在运行的任务都继续执行。",
+      "原因为 Misconfigured，没有对应 Pod，B 仍用 4/8。",
+      "期望 tenant-b，实际 blocked。",
+      "原任务在 H100 启动。B 占 5/8，A 仍占 4/8。"
+    ],
+    "why": [
+      "选择器限定可使用集群队列的命名空间。",
+      "LocalQueue 是命名空间级资源。",
+      "Job 所属命名空间决定同名标签指向的入口。",
+      "同名入口对应不同的集群队列，提供不同型号的资源。",
+      "在本实验中，改变标签不会取消已有准入。",
+      "额度足够，命名空间却不满足队列的准入范围。",
+      "修改队列选择器会影响其他命名空间。这里只恢复误改的标签。",
+      "命名空间重新匹配后，Kueue 可以准入原来等待的请求。"
     ],
     "hints": {
-      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
-      "1": "检查 clusterQueue 名称和租户标签。",
-      "2": "对照 Workload 准入结果和 Pod 所在节点。",
-      "3": "读取 QuotaReserved 原因，用 kubectl get ns --show-labels 对照 namespaceSelector。",
-      "4": "若仍未恢复，检查 Workload 事件及 LocalQueue 状态。"
-    },
-    "expected": [
-      "两个 default 队列指向不同的 ClusterQueue。",
-      "A 使用 8 张 A100，B 使用 8 张 H100。",
-      "test-b 显示 Misconfigured，train-b 继续运行。",
-      "test-b 进入运行状态，A 占 8 卡，B 占 9 卡。"
-    ],
-    "questions": [
-      "为什么两个团队可以使用同名队列？",
-      "哪个标签决定租户归属？谁应有权修改？"
-    ]
+      "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
+      "1": "检查 labs.kueue.dev/tenant 键名。",
+      "2": "检查 metadata.namespace。",
+      "3": "分别在两个命名空间 describe default。",
+      "4": "核对两个 ClusterQueue 的 Flavor 列表。",
+      "5": "先核对原任务 UID，避免重建。",
+      "6": "查看 QuotaReserved 的 message。",
+      "7": "用 lab queues 核对两条路由。",
+      "8": "核对原 UID 和实时标签。"
+    }
   },
   "en": {
-    "intro": "In 20 minutes, give two teams the same submission interface and diagnose a tenant routing failure.",
-    "plan": "Prepare two flavors and independent 16-GPU queues. Create namespaces and LocalQueues yourself.",
-    "finish": "Audit who can change namespace labels and queue bindings. Use Kubernetes RBAC alongside Kueue policies.",
+    "intro": "How do two teams use default and still land on different GPUs? Break one tenant label and repair it in 20 minutes.",
+    "plan": "Prepare two eight-GPU queues. A uses A100 and B uses H100. Create both tenant entry points yourself.",
+    "finish": "Queue names have namespace scope. Control edits to membership labels with RBAC. Next, trace one Job by UID.",
+    "questions": [
+      "What distinguishes two queues called default?",
+      "Which condition separates a label mismatch from insufficient quota?"
+    ],
     "body": [
-      "A LocalQueue is namespaced. Both teams use default, each pointing to its own ClusterQueue. Expect two active entries.",
-      "Neither Job names a model. Each requests eight GPUs. The selected flavor injects the product selector. Expect A on A100 and B on H100 with independent usage.",
-      "Change the namespace label so it no longer matches tenant-b-cq. The running Job keeps its admission. The new one-card request reports Misconfigured despite spare quota.",
-      "Restore the label without resubmitting. Expect the same test-b Job to start on H100. Tenant B uses 9 GPUs while A remains at 8."
+      "Compare each namespace label to the matching namespaceSelector.",
+      "Create default in tenant-a. Can B see the same queue in its own namespace?",
+      "Reuse default in tenant-b but point spec.clusterQueue to tenant-b-cq.",
+      "Send four GPUs per team with no product selector. Read the flavor and node for each.",
+      "Set B’s label to blocked without changing its queue or Job. Check the running Pod.",
+      "B has four cards left. Submit a one-GPU Job and record its UID. Which condition fails?",
+      "Compare the selector with the live label. Which one should be repaired under the original policy?",
+      "Restore B’s label and compare the waiting UID and both teams’ counters."
+    ],
+    "expected": [
+      "The two labels are tenant-a and tenant-b.",
+      "Only tenant-a/default exists.",
+      "Both default queues are active with distinct targets.",
+      "A → A100 · B → H100 · each uses 4/8.",
+      "The label no longer matches. Both running Jobs continue.",
+      "Misconfigured · no Pod · B still uses 4/8.",
+      "Expected tenant-b, found blocked.",
+      "The original Job runs on H100. B uses 5/8 and A stays at 4/8."
+    ],
+    "why": [
+      "The selector limits which namespaces may use a ClusterQueue.",
+      "LocalQueue belongs to its namespace.",
+      "The Job namespace disambiguates the queue label.",
+      "The two routes assign different flavors even though both Jobs use default.",
+      "In this experiment the label change does not revoke an existing admission.",
+      "The namespace fails the membership test despite sufficient quota.",
+      "Changing the queue selector could affect other namespaces. Restore the single incorrect label.",
+      "Kueue can admit the waiting request once the namespace matches again."
     ],
     "hints": {
-      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
-      "1": "Check clusterQueue names and tenant labels.",
-      "2": "Compare the Workload admission with the actual Pod node.",
-      "3": "Read the QuotaReserved reason and compare namespaceSelector with kubectl get ns --show-labels.",
-      "4": "Inspect Workload events and LocalQueue status if reconciliation stalls."
-    },
-    "expected": [
-      "Two default queues with distinct ClusterQueue targets.",
-      "A → 8 A100 GPUs · B → 8 H100 GPUs",
-      "test-b → Misconfigured · train-b still Running",
-      "test-b → Running · tenant A uses 8 and B uses 9"
-    ],
-    "questions": [
-      "Why can both teams use the same queue name?",
-      "Which label controls membership and who should be allowed to edit it?"
-    ]
+      "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
+      "1": "Check the labs.kueue.dev/tenant key.",
+      "2": "Check metadata.namespace.",
+      "3": "Describe default separately in both namespaces.",
+      "4": "Compare the two ClusterQueue flavor lists.",
+      "5": "Check the running Job UID before recreating anything.",
+      "6": "Read the message on QuotaReserved.",
+      "7": "Review both queue targets with lab queues.",
+      "8": "Check both UID and the live label."
+    }
   },
   "diagram": "tenant-a/default → tenant-a-cq → A100\ntenant-b/default → tenant-b-cq → H100",
   "recap": [
-    2,
     3,
-    4
+    4,
+    6,
+    8
+  ],
+  "observe": [
+    7
   ]
 }

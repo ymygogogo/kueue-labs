@@ -1,3 +1,3 @@
-kubectl label ns tenant-b labs.kueue.dev/tenant=blocked --overwrite
-kubectl apply -f /opt/kueue-labs/resources/test-b.yaml
-kubectl describe workloads -n tenant-b
+kubectl apply -f /opt/kueue-labs/resources/team-b-localqueue.yaml
+lab check 3
+lab queues

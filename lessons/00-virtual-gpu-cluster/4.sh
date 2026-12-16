@@ -1,3 +1,5 @@
-kubectl delete pod full --ignore-not-found
-kubectl wait pod/extra --for=condition=Ready --timeout=90s
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-b-01.yaml
+lab check 4
+lab jobs
+lab quota
+lab workloads

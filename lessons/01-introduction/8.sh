@@ -1,5 +1,4 @@
-kubectl apply -f /opt/kueue-labs/resources/four.yaml
-kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPENDED:.spec.suspend
-kubectl describe workloads -n tenant-a
-kubectl get pods -n tenant-a
-lab gpu
+lab job complete train-a-01 -n tenant-a
+lab check 8
+lab trace train-default -n tenant-a
+kubectl get events -n tenant-a --sort-by=.metadata.creationTimestamp | tail -12

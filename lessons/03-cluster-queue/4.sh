@@ -1,3 +1,5 @@
-kubectl apply -f /opt/kueue-labs/resources/expanded.yaml
-lab jobs
-lab status
+kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
+lab remember train-a-02 -n tenant-a
+lab check 4
+lab trace train-a-02 -n tenant-a
+lab gpu

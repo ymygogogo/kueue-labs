@@ -2,7 +2,7 @@
 
 <p align="center"><a href="./README.zh-CN.md">中文</a> | <strong>English</strong></p>
 
-> Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 20–30 minutes. Killercoda provides the cluster.
+> Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 10–25 minutes. Killercoda provides the cluster.
 
 [Browse all labs on Killercoda](https://killercoda.com/kueue)
 
@@ -10,14 +10,20 @@ Select a lesson to open it in English. Choose your language before starting. Eac
 
 | Lab | What you’ll test |
 |---|---|
-| [00 Virtual GPU Cluster](https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster) | Fill an eight-GPU node, watch scheduling retry and release quota when a Job finishes. |
-| [01 Introduction](https://killercoda.com/kueue/scenario/01-introduction) | Build an eight-GPU queue and watch a waiting Job start automatically when quota returns. |
-| [02 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor) | Compare A100 and H100 placement. Find out why an admitted nine-GPU Pod stays Pending. |
-| [03 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue) | Submit six- and four-GPU Jobs to an eight-GPU queue. Raise the quota to 16 and track usage as it drops from 10 to 4. |
-| [04 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue) | Route two teams through queues with the same name. Diagnose and fix a namespace label mismatch. |
-| [05 Job & Workload](https://killercoda.com/kueue/scenario/05-workload) | Follow the Job UID through reservation, admission, scheduling, simulated completion and quota release. |
+| [00 Quick Start](https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster) | Queue A waits while B starts. Release quota and prove the original Job resumes. |
+| [01 Architecture & Installation](https://killercoda.com/kueue/scenario/01-introduction) | Submit unlabeled Jobs with and without a default queue. Inspect the webhook and controller. |
+| [02 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor) | Compare A100, H100 and unavailable V100. Diagnose an admitted nine-GPU Pod. |
+| [03 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue) | Submit six- and four-GPU Jobs, expand from 8 to 16 and restore the budget after the first Job finishes. |
+| [04 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue) | Route two default queues, break tenant membership and recover the same Job. |
+| [05 Job & Workload](https://killercoda.com/kueue/scenario/05-workload) | Follow one UID from submission to quota reservation, admission, binding and release. |
 
 Planned labs 06–12 cover quota release, Cohorts, borrowing and lending limits, priorities, FIFO, preemption and Fair Sharing. Labs 13–18 will cover group admission, AdmissionCheck, TAS, MultiKueue, metrics and troubleshooting. The virtual nodes carry zone and rack labels. Cross-rack placement still needs testing. MultiKueue requires separate API servers. We plan to evaluate multiple Kind clusters and label configuration-only exercises if the online environment lacks capacity.
+
+## Learning path
+
+Follow 00 → 05 using the same topology, tenant names and Job conventions. Each scenario starts a new cluster and installs its prerequisites on request. Repeating setup within a cluster reuses matching objects, reports conflicting settings and preserves exercise progress.
+
+Run `lab summary` for an overview, `lab quota` for reservations and usage, and `lab workloads` for waiting reasons. After step 3 of lab 00, use `lab trace train-a-02 -n tenant-a` to check suspension and whether a Pod exists.
 
 ## Architecture
 
@@ -37,7 +43,7 @@ flowchart LR
 
 - `scripts/render-nodes.sh` generates four A100 and four H100 nodes across two zones and four racks. Each advertises 128 CPUs, 1 TiB of memory and eight simulated GPUs.
 - KWOK manages only nodes annotated with `kwok.x-k8s.io/node=fake`. Lab Pods use selectors and tolerations for the virtual nodes’ NoSchedule taint. DaemonSets with broad tolerations can also appear there. The Stages omit virtual InternalIP addresses to keep Kind from routing traffic to simulated addresses. Other CNIs need separate testing.
-- Kueue and Kubernetes handle admission, binding and quota release. KWOK simulates Pod status. Virtual nodes run no containers or CUDA code. After checking the Job UID, Pod ownership and node, `lab job complete train -n tenant-a` changes a label to trigger the pod-complete Stage. Use this only in the lab.
+- Kueue and Kubernetes handle admission, binding and quota release. KWOK simulates Pod status. Virtual nodes run no containers or CUDA code. After checking the Job UID, Pod ownership and node, `lab job complete train-a-01 -n tenant-a` changes a label to trigger the pod-complete Stage. Use this only in the lab.
 - Run `lab nodes` for topology, `lab jobs` for tasks and `lab queues` for queues. `lab gpu` sums GPU requests from bound, unfinished Pods. It cannot measure hardware utilization or Kueue reservations.
 
 ## Getting started

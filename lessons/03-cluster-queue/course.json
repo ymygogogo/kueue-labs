@@ -2,90 +2,138 @@
   "id": "03",
   "title": "ClusterQueue",
   "deps": [
-    "a",
-    "a100"
+    "tenant-a",
+    "gpu-a100"
   ],
   "steps": [
-    "Set an eight-GPU budget",
-    "Reserve six GPUs",
-    "Queue four more",
-    "Expand the pool",
-    "Release six cards"
+    "Create an eight-GPU pool",
+    "Connect the submission queue",
+    "Reserve six cards",
+    "Request four more",
+    "Identify the limiting resource",
+    "Raise the quota to sixteen",
+    "Return six cards",
+    "Restore the original budget"
   ],
   "zh": {
     "title": "集群队列 ClusterQueue",
-    "intro": "用 20 分钟在集群仍有空闲卡时控制团队算力预算。",
-    "plan": "准备 tenant-a 和 gpu-a100，亲手创建 ClusterQueue。",
-    "finish": "队列用量反映准入需求。规划共享平台时，同时跟踪准入用量和已调度请求。",
+    "intro": "不停止正在运行的任务，怎样让等待中的任务启动？用 20 分钟验证配额扩缩容。",
+    "plan": "预建 tenant-a 和 gpu-a100。由你控制配额。",
+    "finish": "提高配额就能改变准入结果，全程没有增加节点。下一章控制哪些团队能够使用队列。",
+    "questions": [
+      "两个任务同时准入最少需要几卡配额？",
+      "只增加 CPU 配额有用吗？"
+    ],
     "steps": [
-      "设置八卡预算",
-      "预留六卡",
-      "再申请四卡",
-      "扩容配额",
-      "释放六卡"
+      "建立八卡预算",
+      "接通提交入口",
+      "先申请六卡",
+      "剩两卡，再申请四卡",
+      "确定是哪种资源不足",
+      "只将 GPU 配额调高到十六",
+      "归还六卡",
+      "恢复八卡预算"
     ],
     "body": [
-      "namespaceSelector 匹配 tenant-a。资源组在同一 Flavor 下核算 CPU、内存与 GPU。预期 Active，GPU nominalQuota 为 8。",
-      "default LocalQueue 将 six 路由到 tenant-a-cq。准入后 flavorsReservation 和 flavorsUsage 都应记录 6 卡，剩余 2 卡。",
-      "4 卡超过剩余 2 卡。预期 WaitingForQuota，four 保持暂停且没有 Pod。增加空闲节点不会改变队列预算。",
-      "只把 GPU nominalQuota 提到 16。Kueue 自动重试 four，预期两个 Pod 都在运行，合计占用 10 卡。",
-      "触发 six 的完成 Stage，真实 Job 控制器记录成功。队列用量降至 4，four 继续运行。"
+      "团队预算是 8 张 A100。在同一个资源组里找到 GPU、CPU 和内存各自的 nominalQuota。",
+      "连接 tenant-a/default。多一个提交入口会增加配额吗？",
+      "提交六卡任务，在准入后读取 RESERVED、USED 和 FREE。",
+      "提交四卡任务并记录 UID。排队请求会增加 USED 吗？",
+      "汇总两个请求。逐项比较 CPU、内存和 GPU 的需求与额度。",
+      "只把 GPU 的 nominalQuota 从 8 改到 16，保留两个原任务。",
+      "只结束较大的任务，比较配额和实际用量。",
+      "用量已低于 8。恢复原清单，观察仍在运行的四卡任务。"
+    ],
+    "expected": [
+      "队列已激活，额度为 8 GPU、128 CPU、1 TiB 内存。",
+      "配额仍为 8，预留为 0。",
+      "预留 6，已用 6，剩余 2。",
+      "任务等待配额，已用 6，剩余 2。节点上还有 58 卡。",
+      "20 CPU 小于 128，160 GiB 小于 1 TiB，只有 GPU 的 10 超过 8。",
+      "两个任务都在运行，已用 10，剩余 6，原任务 UID 不变。",
+      "总额度 16，已用 4，剩余 12。",
+      "配额 8，已用 4，剩余 4。"
+    ],
+    "why": [
+      "coveredResources 声明共同核算的资源，每种资源在该 Flavor 下都有独立额度。",
+      "LocalQueue 只负责路由，预算保存在 ClusterQueue。",
+      "预留记录已承诺额度，使用量记录已准入需求。当前任务运行后两者一致。",
+      "四卡请求需要完整预留，剩余两卡无法满足。",
+      "只有 GPU 成为瓶颈。预留仍为 6，说明等待中的请求未计入。",
+      "队列更新后，Kueue 重新评估等待中的 Workload。",
+      "完成任务释放预留，配置的名义配额保持不变。",
+      "现有请求在两种预算下都能容纳。这里验证的是缩容后仍高于当前用量的场景。"
     ],
     "hints": {
-      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
-      "1": "查看 Active 条件和 Flavor 名称。",
-      "2": "用 lab queues 检查绑定并核对命名空间标签。",
-      "3": "若已经出现 Pod，核对当前配额及 six 是否还占有预留。",
-      "4": "先检查 generation 和条件，无需重复提交任务。",
-      "5": "检查 lab inspect stages 及 Workload 的 Finished 条件。"
-    },
-    "expected": [
-      "tenant-a-cq 已激活，GPU 配额为 8。",
-      "six 已准入，预留和已用均为 6 卡。",
-      "four 等待配额，剩余 2 卡。",
-      "两个任务都在运行，已用 10/16 卡。",
-      "six 已完成，four 仍在运行，已用 4/16 卡。"
-    ],
-    "questions": [
-      "除了扩容配额，还有什么办法让 four 启动？",
-      "扩大队列配额会增加节点吗？"
-    ]
+      "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
+      "1": "检查 gpu-a100 和 Active 条件。",
+      "2": "检查 spec.clusterQueue 是否为 tenant-a-cq。",
+      "3": "执行 lab trace train-six -n tenant-a。",
+      "4": "用 kubectl describe workloads -n tenant-a 查看 QuotaReserved。",
+      "5": "逐项对照 requests 与 nominalQuota。",
+      "6": "检查当前 ClusterQueue 和第二个任务 UID。",
+      "7": "检查六卡 Workload 的 Finished。",
+      "8": "缩容前确认 train-six 已完成。"
+    }
   },
   "en": {
-    "intro": "Use 20 minutes to manage a team budget while the virtual cluster has spare capacity.",
-    "plan": "Prepare tenant-a and gpu-a100. Create the ClusterQueue yourself.",
-    "finish": "Queue usage measures admitted demand. Track both that demand and scheduled requests when sizing a shared platform.",
+    "intro": "Can you unblock a waiting Job without stopping the running one? Change one team budget in 20 minutes.",
+    "plan": "Prepare tenant-a and gpu-a100. You control the quota.",
+    "finish": "Increasing quota changed admission without adding hardware. Next, control which teams can reach a queue.",
+    "questions": [
+      "How much quota would be just enough for both Jobs?",
+      "Would raising only the CPU quota help?"
+    ],
     "body": [
-      "The namespaceSelector matches tenant-a. The resource group accounts for CPU, memory and GPUs under one flavor. Expect Active with nominalQuota 8 for GPUs.",
-      "The default LocalQueue routes six to tenant-a-cq. Expect 6 in both flavorsReservation and flavorsUsage after admission. The queue has 2 cards left.",
-      "Four exceeds the two remaining cards. Expect WaitingForQuota, a suspended Job and no Pod for four. Idle nodes cannot change the queue budget.",
-      "Raise only GPU nominalQuota to 16. Kueue retries four automatically. Expect two running Pods and 10 GPUs in use.",
-      "Trigger the completion Stage for six. The real Job controller records success and queue usage drops to 4 while four keeps running."
+      "The team owns eight A100 cards in the budget. Read nominalQuota for GPU, CPU and memory in the same resource group.",
+      "Connect tenant-a/default. Predict whether adding an entry point changes the budget.",
+      "Submit six. Read RESERVED, USED and FREE after admission.",
+      "Submit four and record its UID. Check whether waiting demand increases USED.",
+      "Combine both requests. Compare CPU, memory and GPU demand with the quota above.",
+      "Change nominalQuota from 8 to 16. Leave both Jobs untouched.",
+      "Finish only the larger Job. Compare the quota and the new usage.",
+      "Usage is now below eight. Restore the original manifest and check the surviving Job."
+    ],
+    "expected": [
+      "Active queue · 8 GPUs · 128 CPU · 1 TiB memory.",
+      "The budget remains 8, with zero reserved.",
+      "RESERVED 6 · USED 6 · FREE 2.",
+      "WaitingForQuota · USED 6 · FREE 2 · 58 GPUs available on nodes.",
+      "20 CPU ≤ 128 · 160 GiB ≤ 1 TiB · 10 GPUs > 8.",
+      "Both Running · USED 10 · FREE 6 · same UID.",
+      "QUOTA 16 · USED 4 · FREE 12.",
+      "QUOTA 8 · USED 4 · FREE 4."
+    ],
+    "why": [
+      "coveredResources lists what Kueue accounts for together. Each resource has its own limit in this flavor.",
+      "A LocalQueue routes requests to the ClusterQueue that owns the budget.",
+      "Reservation accounts for commitments. Usage accounts for admitted demand. They agree after this Job starts.",
+      "The four-GPU request needs a full reservation. It cannot start on the two remaining cards.",
+      "Only the GPU limit is exceeded. An unchanged reservation of six excludes the waiting Job.",
+      "Kueue rechecks waiting Workloads on the queue update.",
+      "Completion releases the reservation without changing nominalQuota.",
+      "The running request fits both budgets. This test covers a reduction above current usage."
     ],
     "hints": {
-      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
-      "1": "Inspect Active conditions and check the flavor name.",
-      "2": "Inspect lab queues and check the namespace label.",
-      "3": "If a Pod appears check the active quota and whether six still holds a reservation.",
-      "4": "Compare generation and conditions before submitting any new job.",
-      "5": "Inspect lab inspect stages and the Workload Finished condition."
-    },
-    "expected": [
-      "tenant-a-cq → Active=True · GPU quota 8",
-      "six → Admitted=True · 6 reserved · 6 used",
-      "four → WaitingForQuota · 2 cards left",
-      "six + four → Running · 10 of 16 used",
-      "six → Complete · four → Running · 4 of 16 used"
-    ],
-    "questions": [
-      "What else could let four start without raising quota?",
-      "Did expanding the quota create any new nodes?"
-    ]
+      "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
+      "1": "Check gpu-a100 and Active conditions.",
+      "2": "Compare spec.clusterQueue with tenant-a-cq.",
+      "3": "Inspect lab trace train-six -n tenant-a.",
+      "4": "Read the QuotaReserved condition with kubectl describe workloads -n tenant-a.",
+      "5": "Compare requests with nominalQuota for each resource.",
+      "6": "Check the live ClusterQueue and the second Job UID.",
+      "7": "Look for Finished on the six-GPU Workload.",
+      "8": "Verify train-six completed before reducing the quota."
+    }
   },
   "diagram": "6 + 4 > 8 → WaitingForQuota\n6 + 4 ≤ 16 → Admitted",
   "recap": [
     3,
     4,
+    6,
+    8
+  ],
+  "observe": [
     5
   ]
 }

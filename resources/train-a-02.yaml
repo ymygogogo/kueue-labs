@@ -1,8 +1,8 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: test-b
-  namespace: tenant-b
+  name: train-a-02
+  namespace: tenant-a
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
@@ -26,5 +26,5 @@ spec:
           image: busybox:1.37.0
           command: ["sleep", "3600"]
           resources:
-            requests: {cpu: "2", memory: 16Gi, nvidia.com/gpu: "1"}
-            limits: {cpu: "2", memory: 16Gi, nvidia.com/gpu: "1"}
+            requests: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "4"}
+            limits: {cpu: "8", memory: 64Gi, nvidia.com/gpu: "4"}

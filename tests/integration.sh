@@ -29,33 +29,46 @@ if [[ $MODE == manual ]]; then
   bash -e templates/gpu.sh
   bash -e templates/manual.sh
   bash -e templates/apply.sh
-  while read -r dep; do kubectl apply -f "$root/resources/$dep.yaml"; done < <(jq -r '.deps[]' "$src/course.json")
+  while read -r dep; do lab prerequisite "$dep"; done < <(jq -r '.deps[]' "$src/course.json")
 else
   lab install
 fi
 # Verify each route before a retry can hide missing resources.
-for attempt in {1..6}; do
+for attempt in {1..2}; do
   if bash "$d/environment/verify.sh"; then break; fi
-  if ((attempt==6)); then exit 1; fi
+  if ((attempt==2)); then exit 1; fi
 done
-before=$(kubectl get deployment -n kueue-system kueue-controller-manager -o jsonpath='{.metadata.uid}')
+identities(){
+  kubectl get deployment -A -o json | jq -er '
+    [.items[] | select(.metadata.name=="kwok-controller" or .metadata.name=="kueue-controller-manager") |
+      .metadata.uid] | select(length==2) | sort'
+  kubectl get nodes -o json | jq -er '[.items[].metadata.uid] | select(length==10) | sort'
+  kubectl get stages.kwok.x-k8s.io -o json | jq -er '[.items[].metadata.uid] | select(length==5) | sort'
+}
+before=$(identities)
 lab install
-[[ $(kubectl get deployment -n kueue-system kueue-controller-manager -o jsonpath='{.metadata.uid}') == "$before" ]]
+[[ $(identities) == "$before" ]]
+if [[ $LAB == 00 ]]; then
+  # A conflicting quota must survive a prerequisite retry unchanged.
+  kubectl apply -f resources/team-a-expanded.yaml
+  if lab prerequisite team-a-clusterqueue; then exit 1; fi
+  kubectl get clusterqueue tenant-a-cq -o json |
+    jq -e '.spec.resourceGroups[0].flavors[0].resources | any(.[];.name=="nvidia.com/gpu" and .nominalQuota=="16")'
+  kubectl apply -f resources/team-a-clusterqueue.yaml
+fi
 lab inventory --json | jq -e 'length>0 and all(.[];.state!="Missing")'
 bash "$d/environment/verify.sh"
 for index in $(seq 1 "$(jq '.steps|length' "$src/course.json")"); do
   f=$src/$index.sh
   n=${f##*/}
-  if [[ $LAB:$n != 00:1.sh && $LAB:$n != 02:1.sh && $LAB:$n != 01:[127].sh && $LAB:$n != 01:10.sh && $LAB:$n != 05:[23].sh ]]; then
+  if ! jq -e --argjson i "$index" '.observe | index($i)!=null' "$src/course.json" >/dev/null; then
     if (cd "$root" && ./check "${n%.sh}"); then echo "Premature pass $n"; exit 1; fi
   fi
   bash -e "$f"
-  if [[ $LAB:$index == 01:8 ]]; then queued=$(kubectl get job four -n tenant-a -o jsonpath="{.metadata.uid}"); fi
-  if [[ $LAB:$index == 01:10 ]]; then [[ $(kubectl get job four -n tenant-a -o jsonpath="{.metadata.uid}") == "$queued" ]]; fi
-  for try in {1..6}; do
+  for try in {1..2}; do
     if bash "$d/${n%.sh}/verify.sh"; then break; fi
     kubectl get workloads,pods -A
-    if ((try==6)); then kubectl get events -A; exit 1; fi
+    if ((try==2)); then kubectl get events -A; exit 1; fi
   done
 done
 # The real CNI must stay healthy after virtual node creation.

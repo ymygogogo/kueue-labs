@@ -1,3 +1,4 @@
-kubectl apply -f /opt/kueue-labs/resources/four.yaml
-kubectl describe workloads -n tenant-a
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/train-six.yaml
+lab check 3
+lab quota
+lab jobs

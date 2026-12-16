@@ -1,8 +1,8 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: on-h
-  namespace: tenant-a
+  name: train-b-02
+  namespace: tenant-b
   labels:
     kueue.x-k8s.io/queue-name: default
 spec:
@@ -16,7 +16,6 @@ spec:
       restartPolicy: Never
       nodeSelector:
         labs.kueue.dev/node-type: virtual-gpu
-        nvidia.com/gpu.product: NVIDIA-H100
       tolerations:
         - key: kwok.x-k8s.io/node
           operator: Equal
@@ -27,5 +26,5 @@ spec:
           image: busybox:1.37.0
           command: ["sleep", "3600"]
           resources:
-            requests: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "2"}
-            limits: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "2"}
+            requests: {cpu: "2", memory: 16Gi, nvidia.com/gpu: "1"}
+            limits: {cpu: "2", memory: 16Gi, nvidia.com/gpu: "1"}

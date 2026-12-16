@@ -2,7 +2,7 @@
 
 <p align="center"><strong>中文</strong> | <a href="./README.md">English</a></p>
 
-> 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 20～30 分钟，无需自备集群。
+> 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 10～25 分钟，无需自备集群。
 
 [在 Killercoda 查看全部课程](https://killercoda.com/kueue)
 
@@ -10,14 +10,20 @@
 
 | 课程 | 动手验证 |
 |---|---|
-| [00 虚拟 GPU 集群](https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster-zh) | 单机八卡占满、调度重试、任务完成和配额归还 |
-| [01 Kueue 入门](https://killercoda.com/kueue/scenario/01-introduction-zh) | 搭建八卡队列，观察第二个任务排队、自动恢复和配额归还 |
-| [02 资源类型 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor-zh) | 对照 A100、H100，用单 Pod 请求 9 卡观察准入后调度失败 |
-| [03 集群队列 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue-zh) | 8 卡池接收 6 卡和 4 卡请求，扩至 16 卡后核对用量从 10 降到 4 |
-| [04 本地队列 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue-zh) | 两个租户的同名队列，错误标签与恢复 |
-| [05 任务与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh) | 追踪 UID、配额预留、准入、运行、模拟成功退出及配额释放 |
+| [00 快速体验 Kueue](https://killercoda.com/kueue/scenario/00-virtual-gpu-cluster-zh) | 同样申请四卡，A 队排队、B 队先跑。释放额度后核对 A 队原任务自动恢复 |
+| [01 安装与架构](https://killercoda.com/kueue/scenario/01-introduction-zh) | 对照有无 default 入口时的无标签 Job，验证 Webhook 与控制器的职责 |
+| [02 资源类型 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor-zh) | 对照 A100、H100 和不存在的 V100，区分无法准入与单 Pod 九卡无法落地 |
+| [03 集群队列 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue-zh) | 提交六卡和四卡请求，将额度从 8 调至 16，释放六卡再恢复原额度 |
+| [04 租户入口 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue-zh) | 两队都用 default，复现租户标签错误，修复后追踪原任务 |
+| [05 追踪 Job 与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh) | 按 UID 关联 Job、Workload 和 Pod，核对预留、准入和最终释放 |
 
 后续 06～12 规划配额释放、Cohort、借贷限制、优先级、FIFO、抢占与 Fair Sharing。13～18 规划成组准入、AdmissionCheck、TAS、MultiKueue、指标与排障。虚拟节点提供 TAS 所需的区和机架标签，跨机架放置仍待专项验证。真实 MultiKueue 需独立 API Server，优先评估多集群 Kind。在线资源不足时标明仅为配置分析。
+
+## 如何连续学习
+
+推荐按 00 → 05 学习。章节沿用相同的节点布局、租户和任务命名。切换 Scenario 会启动新集群，本章的安装清单只补齐前置资源。同一集群内再次安装会复用匹配的对象，配置冲突时先显示差异。已经完成的练习不会自动重置。
+
+用 `lab summary` 查看全局，`lab quota` 对照额度、预留和使用量，`lab workloads` 查看等待原因。00 第三步后执行 `lab trace train-a-02 -n tenant-a`，核对暂停状态与 Pod 是否存在。
 
 ## 实验架构
 
@@ -37,7 +43,7 @@ flowchart LR
 
 - 每台虚拟节点声明 128 CPU、1 TiB 内存和 8 GPU。4 台 A100 和 4 台 H100 分布在两个 Zone、四个 Rack。节点清单由 `scripts/render-nodes.sh` 生成。
 - KWOK 仅接管注解为 `kwok.x-k8s.io/node=fake` 的节点。虚拟节点带 NoSchedule 污点，课程任务使用选择器和容忍条件。具有宽泛容忍条件的 DaemonSet 仍可能显示在虚拟节点上。Stage 省略虚拟 InternalIP，避免 Kind 网络组件向模拟地址写路由。其他 CNI 的兼容性需单独验证。
-- 真实控制器执行准入、绑定和配额回收。KWOK 模拟 Pod 状态，镜像、sleep 和 CUDA 都不会执行。`lab job complete train -n tenant-a` 核对 Job UID、Pod 归属和节点后修改模拟标签，触发 pod-complete Stage。禁止用于真实业务。
+- 真实控制器执行准入、绑定和配额回收。KWOK 模拟 Pod 状态，镜像、sleep 和 CUDA 都不会执行。`lab job complete train-a-01 -n tenant-a` 核对 Job UID、Pod 归属和节点后修改模拟标签，触发 pod-complete Stage。禁止用于真实业务。
 - `lab nodes` 查看拓扑，`lab gpu` 统计已绑定且未结束的课程容器 GPU 请求，`lab jobs` 查看任务，`lab queues` 查看队列。`lab gpu` 不反映实际 GPU 利用率或 Kueue 配额预留。
 
 ## 学员操作

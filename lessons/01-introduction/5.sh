@@ -1,4 +1,4 @@
-kubectl apply -f /opt/kueue-labs/resources/a.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl get ns tenant-a --show-labels
-kubectl describe localqueue default -n tenant-a
+kubectl apply -f /opt/kueue-labs/resources/train-plain.yaml
+lab check 5
+lab trace train-plain -n tenant-b
+kubectl get workloads -n tenant-b

@@ -4,7 +4,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp scripts/lab.sh "$tmp/lab"
 cp scripts/check.sh "$tmp/check"
-cp scripts/gpu.sh "$tmp"
+cp scripts/{gpu,observe}.sh "$tmp"
 cp templates/version lessons/03-cluster-queue/course.json "$tmp"
 chmod +x "$tmp"/{lab,check}
 cd "$tmp"
@@ -15,6 +15,8 @@ set -eu
 [[ $2 == get ]] || { touch mutation; exit 2; }
 case $3 in
   clusterqueue) echo '{"metadata":{"name":"tenant-a-cq"},"spec":{"namespaceSelector":{"matchLabels":{"labs.kueue.dev/tenant":"tenant-a"}},"resourceGroups":[{"flavors":[{"name":"gpu-a100","resources":[{"name":"nvidia.com/gpu","nominalQuota":"8"}]}]}]},"status":{"conditions":[{"type":"Active","status":"True"}],"flavorsUsage":[{"resources":[{"name":"nvidia.com/gpu","total":"6"}]}],"flavorsReservation":[{"resources":[{"name":"nvidia.com/gpu","total":"6"}]}]}}' | sed "s/6/${TOTAL:-6}/g";;
+  pods) echo '{"items":[{"metadata":{"ownerReferences":[{"controller":true,"uid":"abc"}]},"spec":{"nodeName":"gpu-a100-01","nodeSelector":{"nvidia.com/gpu.product":"NVIDIA-A100"}},"status":{"phase":"Running"}}]}';;
+  node) echo '{"metadata":{"labels":{"nvidia.com/gpu.product":"NVIDIA-A100"},"annotations":{"kwok.x-k8s.io/node":"fake"}}}' | sed "s/A100/${MODEL:-A100}/";;
   job) echo '{"metadata":{"uid":"abc","labels":{"kueue.x-k8s.io/queue-name":"default"}},"spec":{"suspend":false,"template":{"spec":{"containers":[{"resources":{"requests":{"nvidia.com/gpu":"6"}}}]}}}}';;
   workloads.kueue.x-k8s.io) echo '{"items":[{"metadata":{"ownerReferences":[{"kind":"Job","controller":true,"uid":"abc"}]},"spec":{"queueName":"default"},"status":{"admission":{"clusterQueue":"tenant-a-cq","podSetAssignments":[{"flavors":{"nvidia.com/gpu":"gpu-a100"},"resourceUsage":{"nvidia.com/gpu":"6"}}]},"conditions":[{"type":"QuotaReserved","status":"True"},{"type":"Admitted","status":"True"}]}}]}' | sed "s/abc/${OWNER:-abc}/";;
   *) exit 2;;
@@ -32,8 +34,8 @@ lab verify-manifest "$tmp/sample"
 echo broken > sample
 if lab verify-manifest "$tmp/sample" >/dev/null 2>&1; then exit 1; fi
 ./check 1
-./check 2
-if OWNER=other ./check 2 || TOTAL=4 ./check 2 || ./check 3; then exit 1; fi
+./check 3
+if OWNER=other ./check 3 || TOTAL=4 ./check 3 || MODEL=H100 ./check 3 || ./check 4; then exit 1; fi
 test ! -f mutation
 echo 'Offline assertions OK'
 # The API fixture returns one object and one missing manifest.

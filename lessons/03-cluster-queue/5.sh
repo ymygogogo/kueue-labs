@@ -1,3 +1,2 @@
-lab job complete six -n tenant-a
-kubectl wait -n tenant-a job/six --for=condition=Complete --timeout=90s
-lab status
+kubectl get jobs -n tenant-a -o json | jq '.items[].spec.template.spec.containers[].resources.requests'
+kubectl get clusterqueue tenant-a-cq -o json | jq '.status | {flavorsReservation,flavorsUsage}'

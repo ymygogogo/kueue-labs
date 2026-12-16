@@ -2,89 +2,147 @@
   "id": "02",
   "title": "ResourceFlavor",
   "deps": [
-    "a"
+    "tenant-a"
   ],
   "steps": [
-    "Compare node pools",
-    "Describe the models",
-    "Route two jobs",
-    "Diagnose an oversized Pod",
-    "Right-size the request"
+    "Count cards by model",
+    "Describe A100",
+    "Describe H100",
+    "Give each model a budget",
+    "Pin the model",
+    "Let Kueue choose",
+    "Request a missing model",
+    "Correct the model",
+    "Compare a nine-GPU Pod"
   ],
   "zh": {
     "title": "资源类型 ResourceFlavor",
-    "intro": "平台显示任务已准入，训练却迟迟没开始。用 20 分钟对照两种 GPU 型号，找出单机瓶颈并修正请求。",
-    "plan": "准备 tenant-a，练习中配置两种 Flavor 和配额。",
-    "finish": "设计训练任务时同时核对单机容量与池配额。生产中可将分布式训练拆分到多个兼容的 Worker。",
+    "intro": "训练任务要求指定型号，平台怎样选卡？用 20 分钟区分型号不匹配与单机放不下两种故障。",
+    "plan": "预建 tenant-a。两种 Flavor 和队列由你创建。",
+    "finish": "先读 Workload 的原因。已准入就沿 PodScheduled 查到实际节点。下一章限制团队总用量。",
+    "questions": [
+      "V100 请求为什么没有 Pod？",
+      "提高配额能让单机放下 9 卡吗？"
+    ],
     "steps": [
-      "对照节点池",
-      "描述型号约束",
-      "按型号分流",
-      "定位单机容量不足",
-      "修正单机请求"
+      "按型号盘点",
+      "定义 A100 类型",
+      "定义 H100 类型",
+      "为两种卡分别分配额度",
+      "指定型号运行",
+      "不指定型号会怎样？",
+      "请求不存在的型号",
+      "修正型号并重提",
+      "对照单机九卡请求"
     ],
     "body": [
-      "产品标签区分两种池。每种型号共 32 卡，单机上限 8 卡。调度器根据可分配量和已有请求判断余量。",
-      "两种 Flavor 都限定虚拟节点，产品标签各不相同。nodeTaints 让 Kueue 在准入前评估容忍条件。预期出现两个 ResourceFlavor。",
-      "每种 Flavor 获得 16 卡配额。两个 Job 各申请两卡，用选择器指定产品。预期 podSetAssignments 分别为 gpu-a100 和 gpu-h100，Pod 各自绑定到对应型号。",
-      "A100 池还剩 14 卡。单 Pod 申请 9 卡能通过准入，但单机放不下。预期 Pod 为 Pending，事件出现 Insufficient nvidia.com/gpu。对照队列已用的 13 卡与已绑定的 4 卡。",
-      "撤回 nine，再提交一个八卡 Job。队列优先尝试列表中的 gpu-a100。保留前两个任务，再次对照准入用量与节点请求量。"
+      "找出 nvidia.com/gpu.product。单台机器最多容纳几卡？",
+      "把 gpu-a100 映射到 NVIDIA-A100 和虚拟节点类型。",
+      "保留污点，只改变产品型号。",
+      "A100 排在前，H100 排在后。各分配 16 卡，再接入 default 队列。",
+      "两个任务各申请两卡，只改变型号选择器。对照分配的 Flavor 与实际节点。",
+      "再提交一个两卡任务，去掉型号限制。两种卡都有足够额度。",
+      "训练配置里还写着 NVIDIA-V100。失败是因为没有额度吗？",
+      "撤回暂停任务，改为 A100 后重建。核对新的 UID 和实际落点。",
+      "A100 配额还剩 10 卡。让单个 Pod 申请 9 卡，对照 ADMITTED 和 Pod 事件。"
+    ],
+    "expected": [
+      "两种型号各四台，单机 8 卡。",
+      "nodeLabels 指向 NVIDIA-A100。",
+      "第二种 Flavor 匹配 NVIDIA-H100。",
+      "同一队列显示两行，各有 16 卡配额，已用 0。",
+      "两个任务分别落到 A100 和 H100，各占 2 卡。",
+      "分配 gpu-a100，A100 用量升至 4，H100 保持 2。",
+      "原因 NoMatchingFlavor，没有 Pod，总用量仍为 6。",
+      "新任务在 A100 运行，总用量升至 8。",
+      "已准入，Pod 却处于 Pending，原因 Insufficient nvidia.com/gpu。准入 17 卡，绑定 8 卡。"
+    ],
+    "why": [
+      "两种节点声明相同的扩展资源名，产品标签区分型号。",
+      "nodeTaints 让 Kueue 在准入前检查容忍条件。",
+      "Flavor 描述资源约束，目前还没有配额。",
+      "同一个 ClusterQueue 为不同 Flavor 分别记账。",
+      "Pod 的型号选择器在预留前排除了另一种卡。",
+      "在当前策略、两种额度都够用的条件下，按列表顺序选择第一个匹配项。",
+      "两种 Flavor 都不满足选择器。增加 A100 额度也无法匹配 V100。",
+      "重建 Job 可以替换不可直接修改的 Pod 模板。原 Workload 随所属 Job 删除。",
+      "队列额度充足，单个 Pod 无法跨节点拼卡。这次已经有可供排查的 Pod。"
     ],
     "hints": {
-      "environment": "用 lab status 和 lab inventory 检查环境，运行 lab install 补齐前置资源。",
-      "1": "用 kubectl describe node gpu-h100-01 检查单机可分配量。",
-      "2": "逐字对照节点上的 NVIDIA-A100 和 NVIDIA-H100 标签。",
-      "3": "检查 LocalQueue，对照 Pod 容忍条件与节点污点。",
-      "4": "Pod 出现后再次执行 describe。若 Job 暂停，先看 Workload 条件。",
-      "5": "等待旧 Workload 消失，检查是否仍有整台 A100 空闲。"
-    },
-    "expected": [
-      "A100 和 H100 各 4 台，单机 8 卡。",
-      "两个 Flavor 声明相同污点，产品标签不同。",
-      "on-a 在 A100，on-h 在 H100，共绑定 4 卡。",
-      "nine 已准入，Pod 仍为 Pending。准入用量 13 卡，实际绑定 4 卡。",
-      "train 在 A100 上运行。准入用量与已绑定量都为 12 卡。"
-    ],
-    "questions": [
-      "为什么还没找到合适节点，nine 就能获得准入？",
-      "配额翻倍能让九卡单 Pod 放得下吗？"
-    ]
+      "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
+      "1": "节点缺失时检查 lab inspect kwok。",
+      "2": "与 gpu-a100-01 的标签逐项对照。",
+      "3": "核对 NVIDIA-H100 的拼写和大小写。",
+      "4": "检查 tenant-a-cq 的 Active 条件。",
+      "5": "用 lab trace train-h100 -n tenant-a 对照选择器与分配结果。",
+      "6": "检查 ClusterQueue 的 resourceGroups 中的顺序。",
+      "7": "检查该 Workload 中 QuotaReserved 的 message。",
+      "8": "再次提交前确认旧 Job 已删除。",
+      "9": "检查 PodScheduled，将单机可分配量与请求量对照。"
+    }
   },
   "en": {
-    "intro": "An admitted training Job never starts. Compare two GPU models, find the node limit and correct the request in 20 minutes.",
-    "plan": "Prepare tenant-a. Define both flavors and their quotas during the exercise.",
-    "finish": "Size single-Pod requests against node capacity as well as pool quota. In production, split a distributed job across compatible workers.",
+    "intro": "Which cards can this model use? Compare placement, an impossible product request and a single-Pod limit in 20 minutes.",
+    "plan": "Prepare tenant-a. You create both flavors and the queue.",
+    "finish": "Start with the Workload reason. If admitted, follow PodScheduled to the node. Next, put a ceiling on team demand.",
+    "questions": [
+      "Why does a V100 request produce no Pod?",
+      "Would a higher quota make nine cards fit on one node?"
+    ],
     "body": [
-      "A product label distinguishes the two pools. Expect 32 GPUs per model, with at most 8 per node. Scheduling uses allocatable capacity and requests.",
-      "Both flavors select virtual nodes with different product labels. nodeTaints lets Kueue evaluate tolerations before admission. Expect two ResourceFlavors.",
-      "Each flavor gets 16 GPUs. Both Jobs request two cards with explicit product selectors. Expect gpu-a100 and gpu-h100 in podSetAssignments, with each Pod bound to its matching node type.",
-      "The A100 pool has 14 cards left. A single request for 9 fits its quota and becomes Admitted. No individual node has 9 GPUs. Expect Pending and an Insufficient nvidia.com/gpu event. Compare 13 GPUs of queue usage with 4 bound GPUs.",
-      "Withdraw nine, then submit an eight-GPU Job. The ClusterQueue tries gpu-a100 first. With the other two Jobs still running, compare admitted usage and bound requests again."
+      "Find nvidia.com/gpu.product. How many cards fit on one node?",
+      "Map gpu-a100 to the NVIDIA-A100 product label and the virtual node type.",
+      "Change the product while keeping the same taint.",
+      "List A100 first and H100 second. Give each 16 GPUs and connect the default queue.",
+      "Submit two identical two-GPU requests with different product selectors. Compare flavor and node.",
+      "Submit another two-GPU Job without the product selector. Both flavors have capacity.",
+      "A model config still specifies NVIDIA-V100. Is the failure caused by quota?",
+      "Replace the suspended Job with a new A100 request. Compare its new UID and the resulting node.",
+      "A100 has ten cards left in quota. Ask for nine in one Pod. Compare ADMITTED with the Pod event."
+    ],
+    "expected": [
+      "Four nodes of each model, eight GPUs each.",
+      "nodeLabels selects NVIDIA-A100.",
+      "The second flavor selects NVIDIA-H100.",
+      "Two rows, each with QUOTA 16 and USED 0.",
+      "A100 and H100 each use two cards.",
+      "gpu-a100 is assigned. A100 usage rises to 4, H100 stays at 2.",
+      "NoMatchingFlavor · no Pod · total usage stays at 6.",
+      "The replacement runs on A100. Total usage rises to 8.",
+      "Admitted=True · Pod Pending · Insufficient nvidia.com/gpu. 17 admitted, 8 bound."
+    ],
+    "why": [
+      "Product labels distinguish nodes that advertise the same nvidia.com/gpu resource.",
+      "nodeTaints lets Kueue consider the toleration before admission.",
+      "A flavor describes constraints. Neither object grants quota yet.",
+      "Each flavor has its own resource counters within this ClusterQueue.",
+      "The Pod selector rules out the other product before quota is reserved.",
+      "With both flavors available and this queue policy, the first fitting flavor wins.",
+      "Neither flavor satisfies the selector. More A100 quota would leave the mismatch intact.",
+      "Recreating the Job replaces its immutable Pod template. The old Workload is removed with its owner.",
+      "Quota is enough but a single Pod cannot split across nodes. This time there is a Pod to diagnose."
     ],
     "hints": {
-      "environment": "Inspect lab status and lab inventory. Retry missing prerequisites with lab install.",
-      "1": "Check allocatable on a single node with kubectl describe node gpu-h100-01.",
-      "2": "Compare the exact spelling of NVIDIA-A100 and NVIDIA-H100 with node labels.",
-      "3": "Check the LocalQueue and compare Pod tolerations with node taints.",
-      "4": "Repeat describe when the Pod appears. For a suspended Job inspect Workload conditions first.",
-      "5": "Wait for the old Workload to disappear and check that an A100 node still has eight free GPUs."
-    },
-    "expected": [
-      "4 A100 + 4 H100 · 8 GPUs per node",
-      "gpu-a100 and gpu-h100 share a taint and select different products.",
-      "on-a → A100 · on-h → H100 · 4 GPUs bound",
-      "nine → Admitted=True · Pod Pending · 13 admitted vs 4 bound",
-      "train → Running on A100 · 12 admitted and 12 bound"
-    ],
-    "questions": [
-      "Why could Kueue admit nine before the scheduler found a node?",
-      "Would doubling the quota make a single nine-GPU Pod fit?"
-    ]
+      "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
+      "1": "Check lab inspect kwok if nodes are absent.",
+      "2": "Compare keys with gpu-a100-01 labels.",
+      "3": "Check case and spelling of NVIDIA-H100.",
+      "4": "Inspect Active on tenant-a-cq.",
+      "5": "Compare the job selector and assigned flavor with lab trace train-h100 -n tenant-a.",
+      "6": "Inspect resourceGroups order on the ClusterQueue.",
+      "7": "Read the QuotaReserved message on the invalid Workload.",
+      "8": "Check that the old Job is gone before submitting again.",
+      "9": "Check PodScheduled and compare single-node allocatable with the request."
+    }
   },
-  "diagram": "nodeLabels → Flavor → admission\nPod → node capacity → binding",
+  "diagram": "nodeLabels → ResourceFlavor\nWorkload → assigned flavor → Pod node",
   "recap": [
-    3,
-    4,
-    5
+    6,
+    7,
+    8,
+    9
+  ],
+  "observe": [
+    1
   ]
 }

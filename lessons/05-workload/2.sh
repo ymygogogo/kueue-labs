@@ -1,3 +1,4 @@
-kubectl describe workloads -n tenant-a
-kubectl get job train -n tenant-a -o yaml
-lab status
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+lab check 2
+lab quota
+lab jobs

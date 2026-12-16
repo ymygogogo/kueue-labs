@@ -1,139 +1,138 @@
 {
   "id": "01",
-  "title": "Kueue Introduction",
+  "title": "Architecture & Installation",
   "deps": [],
   "steps": [
-    "Components",
-    "API discovery",
-    "Define the A100 flavor",
-    "Set a team budget",
-    "Connect the namespace",
-    "Submit an eight-GPU training run",
-    "Distinguish admission from binding",
-    "Queue a second request",
-    "Release the reservation",
-    "Prove automatic admission",
-    "Audit the final balance"
+    "Locate the real controllers",
+    "Follow a webhook request",
+    "Read the control policy",
+    "Build a minimal path",
+    "Submit outside the queue",
+    "Fill A’s queue",
+    "Repeat without a label in A",
+    "Watch controllers reconcile"
   ],
   "zh": {
-    "title": "Kueue 入门",
-    "steps": [
-      "认识组件",
-      "发现 API",
-      "定义 A100 资源类型",
-      "给团队划出八卡预算",
-      "接入租户命名空间",
-      "提交八卡训练任务",
-      "区分准入和绑定",
-      "让第二个任务排队",
-      "释放第一个任务的配额",
-      "验证排队任务自动恢复",
-      "核对最终账单"
+    "title": "安装与架构",
+    "intro": "Job 是谁暂停的？用 20 分钟对照两次未指定队列的提交，追踪 Webhook、控制器和调度器。",
+    "plan": "建议手动安装，查看固定版本的清单。开始时没有租户队列。",
+    "finish": "提交后要查看 API 中保存的 Job。默认队列会改变管理范围。下一章验证不同 GPU 型号如何匹配。",
+    "questions": [
+      "未写队列标签的 Job 怎么也会占用配额？",
+      "获得准入后，谁创建 Pod？"
     ],
-    "plan": "安装 KWOK 和 Kueue。你将亲手创建资源类型、两级队列和两个 Job。",
-    "intro": "集群还有 56 张空闲卡，为什么一个四卡任务连 Pod 都没有？用 25～30 分钟搭建团队队列，让两个训练任务先后运行。",
-    "finish": "你在不扩容、不重新提交任务的情况下，让 four 自动获得了配额。",
-    "hints": {
-      "1": "查看 lab inspect webhook 和 Pod 事件。",
-      "2": "检查 lab inventory --crds。",
-      "3": "核对名称与 nodeLabels。",
-      "environment": "检查 lab status 和 lab inventory，缺失前置资源时运行 lab install。",
-      "4": "检查 Active 条件的 message，核对 gpu-a100 是否存在。",
-      "5": "若入口未激活，分别 describe 两个队列，检查引用名称。",
-      "6": "首次查询为空时只需重跑查询，核对队列标签与命名空间。",
-      "7": "Job 仍暂停就查 Workload。Pod 已创建却 Pending 就查 PodScheduled 和事件。",
-      "8": "如果 four 直接启动，检查 train 是否仍在运行，以及 nominalQuota 是否为 8。",
-      "9": "先确认 train 此前为 Running，再用 lab inspect stages 查看 pod-complete 规则。",
-      "10": "若仍在排队，检查 train 的 Finished、four 的 QuotaReserved 及队列事件。",
-      "11": "检查两个 Workload 的 Finished，等待队列控制器更新计数。"
-    },
+    "steps": [
+      "找到真实控制器",
+      "验证 Webhook 会修改请求",
+      "查看控制器策略和权限",
+      "搭建最小准入路径",
+      "没有默认队列时会怎样？",
+      "用明确指定的队列占满配额",
+      "同样不写标签，换到 A 队",
+      "追踪恢复过程"
+    ],
     "body": [
-      "确认控制器运行在真实 Worker。Webhook 在请求进入 API 时处理 Job，Controller 持续观察状态变化。EndpointSlice 记录可用后端。",
-      "先对照对象作用域，再读请求路径。一个集群级的 ClusterQueue 可以接受来自不同命名空间的 LocalQueue。",
-      "选择虚拟 A100 节点。nodeLabels 会约束准入后的节点选择，nodeTaints 让 Kueue 提前检查容忍条件。此时还没有划分配额。",
-      "集群有 32 张 A100，团队只能使用 8 张。ClusterQueue 将 CPU、内存和 GPU 归到同一种 Flavor 下。namespaceSelector 决定哪些命名空间能使用这份预算。",
-      "开发者向 tenant-a 下的 default 提交任务，LocalQueue 通过 clusterQueue 字段指向 tenant-a-cq。对照上一步的选择器检查命名空间标签。新建入口不会增加配额。",
-      "queue-name 标签选择 default。初始 suspend=true 让 Kueue 先检查配额，再由 Job 控制器创建 Pod。GPU 的请求量与上限相同。找出归属 train 的 Workload。",
-      "QuotaReserved 表示预留配额，Admitted 允许 Job 恢复。随后调度器为创建出来的 Pod 选节点。请对照 admission 中的 Flavor 和 Pod 所在的节点。",
-      "另一位工程师还需要 4 卡。虽然集群仍有空闲卡，团队的 8 卡额度已全部占用。先猜猜是否会创建第二个 Pod。记下 four 的 UID，稍后核对是否为同一个任务。",
-      "只触发 train 的模拟完成。KWOK Stage 上报成功，Job 控制器记录 Complete，Kueue 为 Workload 标记 Finished。释放的配额可以立即被使用，因此可能看不到用量归零的瞬间。",
-      "不重新提交 four。将 UID 与排队时的记录对照，沿着准入结果找到已绑定的 Pod，再算一算团队还可使用几张卡。",
-      "结束 four，对照队列用量与节点请求量。任务归还配额后，仍然可以查看已完成的 Job 记录。"
+      "对照 lab nodes 和 Pod 的 NODE 列。哪台机器真正运行控制器？",
+      "向 API 试提交一个指定队列且 suspend=false 的 Job。查看返回字段，然后查询已保存的 Job。",
+      "找出运行身份、控制策略以及四种 API 的作用域，沿着命名空间请求追踪到集群预算。",
+      "创建两个命名空间，只有 A 拥有 default 入口，指向八卡 A100 队列。",
+      "向 B 提交未写队列标签的四卡 Job。按 UID 查找对应的 Pod 和 Workload。",
+      "A 队明确指定 queue-name=default，申请 8 卡。找出 Workload、准入结果和绑定节点。",
+      "对照 train-default 与 train-plain。两个 Job 都未写队列标签，同样请求 4 卡。查看 A 中实际保存的标签。",
+      "释放 8 卡，观察等待任务的事件和 Pod 所在节点。"
     ],
     "expected": [
-      "控制器在真实 Worker 上，READY 为 1/1，Webhook 检查通过。",
-      "ClusterQueue 的 NAMESPACED 为 false，LocalQueue 和 Workload 为 true。",
-      "gpu-a100 匹配 NVIDIA-A100，共 4 台节点。",
-      "tenant-a-cq 为 Active=True，GPU nominalQuota 为 8。",
-      "tenant-a 下的 default 指向 tenant-a-cq，Active=True。",
-      "default 队列出现归属 train 的 Workload。",
-      "QuotaReserved 和 Admitted 都为 True，train 为 Running，集群剩余 56 卡。",
-      "four 的 suspend=true，原因 WaitingForQuota，没有对应 Pod。团队用量仍为 8/8。",
-      "train 变为 Complete，对应 Workload 的 Finished=True。",
-      "four 的 UID 不变，suspend=false，Pod 变为 Running，团队用量降至 4/8。",
-      "两个 Job 均为 Complete，GPU 预留量为 0，集群空闲 64 卡。"
+      "真实 Worker 承载两个控制器，另有 8 台模拟 GPU 节点。",
+      "API 返回 true，试提交没有落库。",
+      "LocalQueue 和 Workload 属于命名空间，ResourceFlavor 和 ClusterQueue 属于集群。",
+      "只有 tenant-a/default 存在，对应集群队列已激活。",
+      "Pod 为 Running，没有对应 Workload 和队列，A 用量为 0。",
+      "A 使用 8/8，节点累计已绑定 12 卡。",
+      "API 自动补上 queue-name=default。任务因 WaitingForQuota 暂停，没有 Pod。",
+      "准入成功，暂停解除，Pod 为 Running，队列用量为 4。"
     ],
-    "questions": [
-      "为什么还有 56 张空闲卡，four 却没有 Pod？",
-      "谁决定 Job 能否启动，谁决定 Pod 落在哪个节点？",
-      "再增加一台 A100 节点会改变团队的八卡配额吗？"
-    ]
+    "why": [
+      "Deployment 将控制器固定在真实节点。KWOK 更新虚拟 Pod 状态，容器镜像不会执行。",
+      "Webhook 可以在存储前修改请求。对比输入与返回值，才能验证实际修改行为。",
+      "CRD 注册 API，RBAC 向服务账号授权，ConfigMap 提供控制策略。",
+      "namespaceSelector 控制集群队列的适用范围，B 没有默认入口。",
+      "当前配置下 B 的任务未被 Kueue 管理，仍会占用节点上的 4 卡。",
+      "多出的 4 卡来自 B 的普通任务。排查容量要同时看节点请求和队列用量。",
+      "此配置下名为 default 的 LocalQueue 触发自动分配。迁移到其他集群时要核实版本和控制策略。",
+      "Kueue 恢复 Job，Job 控制器创建 Pod，调度器执行绑定。事件可能过期，还要核对状态条件。"
+    ],
+    "hints": {
+      "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
+      "1": "用 lab inspect controller 和 lab inspect kwok 检查选择器。",
+      "2": "运行 lab inspect webhook 和 lab check webhook。",
+      "3": "用 lab inventory --crds 和 lab inspect config 核对。",
+      "4": "用 kubectl describe localqueue default -n tenant-a 查看关联。",
+      "5": "检查 B 是否意外创建了 default 队列，或 Job 是否带队列标签。",
+      "6": "用 lab summary 排查额外任务。",
+      "7": "对照提交清单和 kubectl get job train-default -n tenant-a -o yaml。",
+      "8": "用 kubectl describe workloads -n tenant-a 复核条件。"
+    }
   },
   "en": {
-    "plan": "Install KWOK and Kueue. You will create a flavor, both queues and two Jobs.",
-    "intro": "Why does a four-GPU Job have no Pod when 56 GPUs are free? Build a team queue and run two training Jobs in 25–30 minutes.",
-    "finish": "You let four start automatically without increasing capacity or resubmitting the Job.",
-    "hints": {
-      "1": "Check lab inspect webhook and Pod events.",
-      "2": "Check lab inventory --crds.",
-      "3": "Check name and nodeLabels.",
-      "environment": "Check lab status and lab inventory. Run lab install for missing prerequisites.",
-      "4": "Read the Active condition and verify that gpu-a100 exists.",
-      "5": "If the queue is inactive, describe both queues and compare their names.",
-      "6": "If the first read is empty, repeat only the get commands. Check the queue label and namespace.",
-      "7": "For a suspended Job inspect the Workload. For a Pending Pod inspect PodScheduled and events.",
-      "8": "If four starts immediately, verify that train is Running and nominalQuota is 8.",
-      "9": "Check that train was Running and inspect the pod-complete Stage with lab inspect stages.",
-      "10": "If it still waits, check Finished on train and QuotaReserved on four. Look at the queue events.",
-      "11": "Inspect both Workloads for Finished and give the queue controller time to update its counters."
-    },
+    "intro": "Who suspends a Job? Compare two unlabeled submissions in 20 minutes and trace the webhook, controller and scheduler.",
+    "plan": "Use manual setup to inspect the pinned manifests. Start with no tenant queues.",
+    "finish": "Check the stored Job as well as the submitted YAML. Defaulting can change whether Kueue manages it. Next, explore GPU selection.",
+    "questions": [
+      "How could an unlabeled Job consume quota?",
+      "Which controller creates Pods after admission?"
+    ],
     "body": [
-      "Find the controller on the real worker. The webhook processes incoming Job requests. The controller watches changes over time. EndpointSlices identify available backends.",
-      "Compare the API scopes and follow the request path. A cluster-wide ClusterQueue can serve LocalQueues in different namespaces.",
-      "Select virtual A100 nodes. nodeLabels constrain placement after admission and nodeTaints let Kueue check tolerations early. The flavor alone allocates no quota.",
-      "The cluster has 32 A100 GPUs. Give one team eight. The ClusterQueue groups CPU, memory and GPU under the same flavor. Its namespaceSelector limits which namespaces can use the budget.",
-      "A developer submits to default in tenant-a. The LocalQueue points to tenant-a-cq. Compare the namespace label with the selector from the previous step. The LocalQueue adds no extra quota.",
-      "The queue-name label selects default. Starting with suspend=true lets Kueue check quota before the Job controller creates a Pod. The GPU request and limit match. Watch for a Workload owned by train.",
-      "QuotaReserved records the budget. Admitted lets the Job resume. The scheduler picks a node for the resulting Pod. Compare the flavor in admission with the node in the Pod listing.",
-      "Another engineer needs four GPUs. The first Job holds all eight allowed to this team. Predict whether a Pod will appear. Record the UID of four so you can identify it later.",
-      "Mark only train for simulated completion. The KWOK Stage reports success, the Job controller records Complete and Kueue marks the Workload Finished. The freed quota can be reused immediately.",
-      "Leave four untouched. Compare its UID with your earlier result. Follow the new admission through to a bound Pod and count how many cards remain in the team budget.",
-      "Finish four and compare the queue counters with the node requests. Completed Job objects remain available for inspection after quota is released."
+      "Identify the real worker. Which Pods actually execute code? Compare their NODE column with lab nodes.",
+      "Send an explicitly queued Job with suspend=false through a server dry run. Read the returned field and list Jobs.",
+      "Find the service account, policy and the scope of four core APIs. Follow a namespace request into a shared budget.",
+      "Create two namespaces but give only A a default LocalQueue. Route it to an eight-GPU A100 queue.",
+      "Send an unlabeled four-GPU Job to B. Look for a Pod and a Workload with this owner UID.",
+      "Use queue-name=default for A’s eight-GPU Job. Find its Workload, admission and bound node.",
+      "Compare train-default with train-plain. Both omit the queue label and request four GPUs. Read the stored labels in A.",
+      "Release eight GPUs. Follow the events for the waiting Job and inspect the Pod node."
     ],
     "expected": [
-      "Controller READY 1/1 on the real worker. The webhook check succeeds.",
-      "NAMESPACED is false for ClusterQueue and true for LocalQueue and Workload.",
-      "gpu-a100 → NVIDIA-A100 · 4 matching nodes",
-      "tenant-a-cq → Active=True · nominalQuota 8",
-      "tenant-a/default → tenant-a-cq · Active=True",
-      "A Workload owned by train appears in the default queue.",
-      "QuotaReserved=True · Admitted=True · train Running · FREE 56",
-      "four → suspend=true · WaitingForQuota · no Pod. Team usage stays at 8/8.",
-      "train → Complete · Workload Finished=True",
-      "Same UID · suspend=false · four Running · 4/8 GPUs in use",
-      "Both Jobs Complete · GPU reservation 0 · FREE 64"
+      "The real worker hosts Kueue and KWOK. Eight nodes advertise simulated GPUs.",
+      "The API returns true. The dry run creates no Job.",
+      "LocalQueue and Workload are namespaced. ResourceFlavor and ClusterQueue are cluster scoped.",
+      "Only tenant-a/default exists. Its ClusterQueue is active.",
+      "Pod Running · workload=- · queue=- · A uses zero.",
+      "A uses 8/8 while the nodes have 12 requested GPUs in total.",
+      "The API adds queue-name=default. WaitingForQuota · suspended=true · no Pod.",
+      "Admitted=True · suspended=false · Pod Running · queue usage 4."
     ],
-    "questions": [
-      "Why did four have no Pod despite 56 free GPUs?",
-      "Who decides whether a Job may start, and who picks the node?",
-      "Would adding another A100 node change the eight-GPU quota?"
-    ]
+    "why": [
+      "The Deployments pin controllers to real hardware. KWOK updates virtual Pod status without executing the image.",
+      "Admission webhooks can change the request before storage. A ready endpoint alone cannot prove mutation works.",
+      "CRDs register APIs. RBAC grants the service account access. A ConfigMap supplies controller settings.",
+      "The namespace selector gates access to the ClusterQueue. B has no default entry point.",
+      "With this release and policy, B’s Job is outside Kueue. It still consumes four node GPUs.",
+      "The extra four are B’s ordinary Job. Node demand can exceed Kueue usage.",
+      "In this configuration the LocalQueue named default opts the namespace into automatic assignment. Inspect policy before generalizing to another cluster.",
+      "Kueue resumes the Job. The Job controller creates a Pod and kube-scheduler binds it. Events may expire, so verify conditions too."
+    ],
+    "hints": {
+      "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
+      "1": "Check lab inspect controller and lab inspect kwok.",
+      "2": "Check lab inspect webhook and lab check webhook.",
+      "3": "Use lab inventory --crds and lab inspect config.",
+      "4": "Inspect kubectl describe localqueue default -n tenant-a.",
+      "5": "Check for an unexpected default LocalQueue or a queue label.",
+      "6": "Check lab summary for extra Jobs.",
+      "7": "Compare the submitted YAML with kubectl get job train-default -n tenant-a -o yaml.",
+      "8": "Inspect kubectl describe workloads -n tenant-a."
+    }
   },
-  "diagram": "Job → Workload → LocalQueue\ndefault → tenant-a-cq → gpu-a100\nAdmitted=True → Pod → kube-scheduler\nKWOK → Succeeded → quota released",
+  "diagram": "Job → Webhook → Workload\nLocalQueue → ClusterQueue → Flavor\nAdmitted → Job controller → Pod\nkube-scheduler → Node",
   "recap": [
-    4,
-    8,
-    10,
-    11
+    2,
+    5,
+    7,
+    8
+  ],
+  "observe": [
+    1,
+    2,
+    3
   ]
 }

@@ -1,7 +1,3 @@
-kubectl apply -f /opt/kueue-labs/resources/dual.yaml
-kubectl apply -f /opt/kueue-labs/resources/lq-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/on-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/on-h.yaml
-kubectl get workloads -n tenant-a -o yaml
-lab jobs
-lab gpu
+kubectl apply -f /opt/kueue-labs/resources/gpu-h100.yaml
+lab check 3
+kubectl get resourceflavor gpu-h100 -o json | jq .spec
