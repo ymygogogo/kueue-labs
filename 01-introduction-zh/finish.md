@@ -7,6 +7,10 @@
 - ✓ API 自动补上 queue-name=default。任务因 WaitingForQuota 暂停，没有 Pod。
 - ✓ 准入成功，暂停解除，Pod 为 Running，队列用量为 4。
 
+## 生产环境怎么查
+
+先查 `kubectl get job -n tenant-a train-default -o yaml`，再查 `kubectl get cm -n kueue-system kueue-manager-config -o yaml`。把维护命名空间纳入管理前核对作用范围、集成、默认填充和无队列策略。
+
 ## 思考题
 
 - 未写队列标签的 Job 怎么也会占用配额？

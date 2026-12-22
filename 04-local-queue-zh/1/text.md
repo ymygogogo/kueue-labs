@@ -2,10 +2,16 @@
 
 对照 Namespace 标签和队列的 namespaceSelector。
 
+**动手操作**
+
 ```
 kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
 kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
-lab check 1
+```{{exec}}
+
+**用 kubectl 观察**
+
+```
 kubectl get ns tenant-a tenant-b --show-labels
 kubectl get clusterqueues -o json | jq '.items[].spec.namespaceSelector'
 ```{{exec}}
@@ -15,6 +21,12 @@ kubectl get clusterqueues -o json | jq '.items[].spec.namespaceSelector'
 > 两个租户标签值分别为 tenant-a 和 tenant-b。
 
 选择器限定可使用集群队列的命名空间。
+
+**验证**
+
+```
+lab check 1
+```{{exec}}
 
 **排查建议**
 

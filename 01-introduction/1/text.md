@@ -1,9 +1,12 @@
 ## Locate the real controllers
 
-Identify the real worker. Which Pods actually execute code? Compare their NODE column with lab nodes.
+Compare Pod NODE with Node names. Which worker actually runs both controllers?
+
+**Inspect with kubectl**
 
 ```
-lab nodes
+kubectl get nodes \
+  -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu,MODEL:.metadata.labels.nvidia\.com/gpu\.product'
 kubectl get pods -n kueue-system -o wide
 kubectl get pods -n kube-system -l app=kwok-controller -o wide
 kubectl get deploy kwok-controller -n kube-system -o wide
@@ -15,8 +18,20 @@ kubectl get deploy kwok-controller -n kube-system -o wide
 
 The Deployments pin controllers to real hardware. KWOK updates virtual Pod status without executing the image.
 
+**Compare with lab · read only**
+
+`lab nodes` · Reads Node names and product, zone and rack labels. Ready describes node health.
+
+```
+lab nodes
+```{{exec}}
+
+**Verify**
+
+```
+lab check 1
+```{{exec}}
+
 **Troubleshooting**
 
-Check lab inspect controller and lab inspect kwok.
-
-`lab check 1`{{exec}}
+Check nodeSelector and Pod events with `kubectl describe deploy -n kueue-system kueue-controller-manager` and `kubectl describe pods -n kueue-system`.

@@ -2,9 +2,15 @@
 
 Create default in tenant-a. Can B see the same queue in its own namespace?
 
+**Apply the change**
+
 ```
 kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
-lab check 2
+```{{exec}}
+
+**Inspect with kubectl**
+
+```
 kubectl get localqueues -A
 ```{{exec}}
 
@@ -13,6 +19,12 @@ kubectl get localqueues -A
 > Only tenant-a/default exists.
 
 LocalQueue belongs to its namespace.
+
+**Verify**
+
+```
+lab check 2
+```{{exec}}
 
 **Troubleshooting**
 

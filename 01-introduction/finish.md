@@ -7,6 +7,10 @@ Check the stored Job as well as the submitted YAML. Defaulting can change whethe
 - ✓ The API adds queue-name=default. WaitingForQuota · suspended=true · no Pod.
 - ✓ Admitted=True · suspended=false · Pod Running · queue usage 4.
 
+## On a real cluster
+
+Inspect `kubectl get job -n tenant-a train-default -o yaml`, then `kubectl get cm -n kueue-system kueue-manager-config -o yaml`. Check namespace selection, integrations, queue defaulting and the unlabelled Job policy before including maintenance namespaces.
+
 ## Check your understanding
 
 - How could an unlabeled Job consume quota?

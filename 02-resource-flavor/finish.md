@@ -7,6 +7,10 @@ Start with the Workload reason. If admitted, follow PodScheduled to the node. Ne
 - ✓ The replacement runs on A100. Total usage rises to 8.
 - ✓ Admitted=True · Pod Pending · Insufficient nvidia.com/gpu. 17 admitted, 8 bound.
 
+## On a real cluster
+
+Check `kubectl get resourceflavors.kueue.x-k8s.io -o yaml` against the original constraints. After admission, use `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large` for scheduler evidence.
+
 ## Check your understanding
 
 - Why does a V100 request produce no Pod?

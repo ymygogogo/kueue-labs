@@ -2,9 +2,15 @@
 
 保留污点，只改变产品型号。
 
+**动手操作**
+
 ```
 kubectl apply -f /opt/kueue-labs/resources/gpu-h100.yaml
-lab check 3
+```{{exec}}
+
+**用 kubectl 观察**
+
+```
 kubectl get resourceflavor gpu-h100 -o json | jq .spec
 ```{{exec}}
 
@@ -13,6 +19,12 @@ kubectl get resourceflavor gpu-h100 -o json | jq .spec
 > 第二种 Flavor 匹配 NVIDIA-H100。
 
 Flavor 描述资源约束，目前还没有配额。
+
+**验证**
+
+```
+lab check 3
+```{{exec}}
 
 **排查建议**
 

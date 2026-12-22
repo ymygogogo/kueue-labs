@@ -7,6 +7,10 @@
 - ✓ 原因为 Misconfigured，没有对应 Pod，B 仍用 4/8。
 - ✓ 原任务在 H100 启动。B 占 5/8，A 仍占 4/8。
 
+## 生产环境怎么查
+
+先用 `kubectl describe localqueue default -n tenant-b` 找到 CQ，检查 Active，再把 namespaceSelector 与 `kubectl get ns tenant-b --show-labels` 比较。生产中限制修改这些标签的权限。
+
 ## 思考题
 
 - 如何区分两个 default？

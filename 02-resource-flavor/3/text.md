@@ -2,9 +2,15 @@
 
 Change the product while keeping the same taint.
 
+**Apply the change**
+
 ```
 kubectl apply -f /opt/kueue-labs/resources/gpu-h100.yaml
-lab check 3
+```{{exec}}
+
+**Inspect with kubectl**
+
+```
 kubectl get resourceflavor gpu-h100 -o json | jq .spec
 ```{{exec}}
 
@@ -13,6 +19,12 @@ kubectl get resourceflavor gpu-h100 -o json | jq .spec
 > The second flavor selects NVIDIA-H100.
 
 A flavor describes constraints. Neither object grants quota yet.
+
+**Verify**
+
+```
+lab check 3
+```{{exec}}
 
 **Troubleshooting**
 

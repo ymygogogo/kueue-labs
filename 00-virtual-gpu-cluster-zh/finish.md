@@ -7,6 +7,10 @@
 - ✓ UID 没变，suspended=false，两个团队各用 4/8。
 - ✓ 三个任务全部完成，两队均为 0/8，集群空闲 64 卡。
 
+## 生产环境怎么查
+
+执行 `kubectl get localqueues.kueue.x-k8s.io -A -o wide`，沿引用执行 `kubectl describe clusterqueue tenant-a-cq`。将 GPU Total 与实际节点的 Pod 请求对照，留意未接管的任务。
+
 ## 思考题
 
 - 什么证据能排除 Pod 选不到节点？

@@ -7,6 +7,10 @@
 - ✓ 新任务在 A100 运行，总用量升至 8。
 - ✓ 已准入，Pod 却处于 Pending，原因 Insufficient nvidia.com/gpu。准入 17 卡，绑定 8 卡。
 
+## 生产环境怎么查
+
+用 `kubectl get resourceflavors.kueue.x-k8s.io -o yaml` 对照原始约束。准入后用 `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large` 查调度证据。
+
 ## 思考题
 
 - V100 请求为什么没有 Pod？

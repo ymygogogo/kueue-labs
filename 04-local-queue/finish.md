@@ -7,6 +7,10 @@ Queue names have namespace scope. Control edits to membership labels with RBAC. 
 - ✓ Misconfigured · no Pod · B still uses 4/8.
 - ✓ The original Job runs on H100. B uses 5/8 and A stays at 4/8.
 
+## On a real cluster
+
+Start with `kubectl describe localqueue default -n tenant-b`. Follow the CQ, check Active and compare its namespaceSelector to `kubectl get ns tenant-b --show-labels`. Restrict who can change these labels.
+
 ## Check your understanding
 
 - What distinguishes two queues called default?

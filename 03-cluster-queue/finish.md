@@ -7,6 +7,12 @@ Increasing quota changed admission without adding hardware. Next, control which 
 - ✓ Both Running · USED 10 · FREE 6 · same UID.
 - ✓ QUOTA 8 · USED 4 · FREE 4.
 
+## On a real cluster
+
+Use `kubectl describe clusterqueue tenant-a-cq`. For each Flavor, resource and ledger, excess = max(0, Total − nominalQuota). The borrowed amount is included in Total. borrowingLimit caps borrowing and cannot identify a lender.
+
+**Hypothetical answer** · Before approval BR=4, BU=0. Afterwards both totals reach 12 and each includes four borrowed GPUs. FREE = −4 measures the gap to nominal quota. Never sum BR and BU.
+
 ## Check your understanding
 
 - How much quota would be just enough for both Jobs?

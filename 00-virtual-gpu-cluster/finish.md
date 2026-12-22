@@ -7,6 +7,10 @@ A free card can still be outside your budget. Check the queue and the Workload b
 - ✓ Same UID · suspended=false · both teams use 4/8.
 - ✓ Three completed Jobs · both queues 0/8 · 64 GPUs free.
 
+## On a real cluster
+
+Run `kubectl get localqueues.kueue.x-k8s.io -A -o wide`. Follow the CQ with `kubectl describe clusterqueue tenant-a-cq`. Compare its GPU totals with Pod requests on the actual node. The node inventory may include unmanaged Jobs.
+
 ## Check your understanding
 
 - What evidence rules out a node placement failure?
