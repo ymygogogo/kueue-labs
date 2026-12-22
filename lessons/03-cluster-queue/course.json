@@ -68,13 +68,29 @@
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
       "1": "检查 gpu-a100 和 Active 条件。",
       "2": "检查 spec.clusterQueue 是否为 tenant-a-cq。",
-      "3": "执行 lab trace train-six -n tenant-a。",
+      "3": "在 `kubectl describe workloads.kueue.x-k8s.io -n tenant-a` 中找到 train-six，检查 resourceUsage。",
       "4": "用 kubectl describe workloads -n tenant-a 查看 QuotaReserved。",
       "5": "逐项对照 requests 与 nominalQuota。",
       "6": "检查当前 ClusterQueue 和第二个任务 UID。",
       "7": "检查六卡 Workload 的 Finished。",
       "8": "缩容前确认 train-six 已完成。"
-    }
+    },
+    "config": {
+      "1": "`coveredResources` 列出共同核算的资源。在 gpu-a100 下按名称逐一查 nominalQuota，不能从节点库存反推额度。",
+      "7": "先核对 Stage 选择器。`simulation=gpu-job` 和 `action=complete` 必须同时匹配。运行中的 Pod 初始为 hold。命令只改现有 Pod，保留 Job 模板。KWOK 模拟 Succeeded，不执行 sleep。真实训练由进程退出、kubelet 上报状态。"
+    },
+    "interpretation": {
+      "3": "输出节选\n\n```text\ngpu-a100   nvidia.com/gpu\nQuota  Reserved  Used  Free\n8      6         6     2\n```\n\n在两份状态列表中分别找 GPU Total = 6。两列有重叠，只需扣一次预留，8 − 6 = 2。",
+      "4": "这份排队请求不会先拿走剩余两卡。读完原因后，逐项比较所有资源。",
+      "5": "| 资源 | 需求 | 额度 |\n|---|---|---|\n| CPU | 12 + 8 = 20 | 128 |\n| 内存 | 96 + 64 = 160 Gi | 1 Ti |\n| GPU | 6 + 4 = 10 | 8 |\n\n进阶查询按 Flavor 和资源名称关联。BR、BU 分别显示预留和准入中的借入量。N/A 表示未报告。整数 GPU 算法不能直接解析 CPU 的 m 或内存的 Gi。",
+      "6": "核对 `spec.cohortName`，本课队列没有共享组。10 在新的 16 卡额度之内，这次是扩额。",
+      "8": "第 3～8 步状态稳定后，GPU 的预留和准入量均依次为 `6 → 6 → 6 → 10 → 4 → 4`。",
+      "7": "核对 Pod Succeeded → Job Complete → Workload Finished → 配额释放。Pod 可能很快消失，无需抓住标签瞬间。不要在生产集群批量修改 Pod 标签。"
+    },
+    "challenge": {
+      "8": "**独立排障** · **仅作共享推演。** 假设八卡队列能再借四卡，新请求预留后等待审批。为什么预留会是 12，准入仍是 8？"
+    },
+    "production": "## 生产环境怎么查\n\n执行 `kubectl describe clusterqueue tenant-a-cq`。同一 Flavor 和资源分别计算两列超额量 `max(0, Total − nominalQuota)`。Total 已含 borrowed。borrowingLimit 是借用上限，无法据此确认具体出借者。\n\n**推演答案** · 批准前 BR=4、BU=0。批准后两列都是 12，各含借入 4 卡。FREE 为 −4，表示超出名义额度四卡。不能把两个 4 相加。"
   },
   "en": {
     "intro": "Can you unblock a waiting Job without stopping the running one? Change one team budget in 20 minutes.",
@@ -118,13 +134,29 @@
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
       "1": "Check gpu-a100 and Active conditions.",
       "2": "Compare spec.clusterQueue with tenant-a-cq.",
-      "3": "Inspect lab trace train-six -n tenant-a.",
+      "3": "Locate train-six in `kubectl describe workloads.kueue.x-k8s.io -n tenant-a` and inspect resourceUsage.",
       "4": "Read the QuotaReserved condition with kubectl describe workloads -n tenant-a.",
       "5": "Compare requests with nominalQuota for each resource.",
       "6": "Check the live ClusterQueue and the second Job UID.",
       "7": "Look for Finished on the six-GPU Workload.",
       "8": "Verify train-six completed before reducing the quota."
-    }
+    },
+    "config": {
+      "1": "`coveredResources` lists the resources accounted together. Match each name to its own nominalQuota under gpu-a100. The node inventory is independent of this budget.",
+      "7": "Read the Stage selector first. `simulation=gpu-job` and `action=complete` must both match. A running Pod starts with hold. The command changes the live Pod, leaving the Job template intact. KWOK simulates Succeeded without executing sleep. In production the process exits and kubelet reports status."
+    },
+    "interpretation": {
+      "3": "Selected fields\n\n```text\ngpu-a100   nvidia.com/gpu\nQuota  Reserved  Used  Free\n8      6         6     2\n```\n\nFind GPU Total = 6 in both status lists. They overlap. Subtract reserved GPUs once to get 8 − 6 = 2.",
+      "4": "Queued demand does not reserve the last two cards. Check the reason, then compare every requested resource.",
+      "5": "| Resource | Demand | Budget |\n|---|---|---|\n| CPU | 12 + 8 = 20 | 128 |\n| Memory | 96 + 64 = 160 Gi | 1 Ti |\n| GPU | 6 + 4 = 10 | 8 |\n\nThe optional query joins by Flavor and resource name. BR and BU show borrowed reservation and admitted usage. N/A means unreported. Integer GPU arithmetic cannot parse CPU m or memory Gi.",
+      "6": "Read `spec.cohortName`. These queues have no sharing group. Ten fits within the new 16. This is a quota increase.",
+      "8": "Stable GPU totals for steps 3–8 are `6 → 6 → 6 → 10 → 4 → 4` for both reservation and usage.",
+      "7": "Verify Pod Succeeded → Job Complete → Workload Finished → quota release. The Pod may disappear before you see its updated label. Never bulk-label production Pods."
+    },
+    "challenge": {
+      "8": "**Try it yourself** · **Hypothetical sharing only.** Suppose an eight-card queue can borrow four. Four more are reserved pending approval. How can reservation be 12 and usage still 8?"
+    },
+    "production": "## On a real cluster\n\nUse `kubectl describe clusterqueue tenant-a-cq`. For each Flavor, resource and ledger, excess = max(0, Total − nominalQuota). The borrowed amount is included in Total. borrowingLimit caps borrowing and cannot identify a lender.\n\n**Hypothetical answer** · Before approval BR=4, BU=0. Afterwards both totals reach 12 and each includes four borrowed GPUs. FREE = −4 measures the gap to nominal quota. Never sum BR and BU."
   },
   "diagram": "6 + 4 > 8 → WaitingForQuota\n6 + 4 ≤ 16 → Admitted",
   "recap": [

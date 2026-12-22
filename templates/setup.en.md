@@ -1,3 +1,4 @@
+Run each block separately. Check the lab with `kubectl config current-context`. Before installing, `lab plan --full` downloads and verifies manifests and compares them with live objects without changing the cluster.
 Inspect the plan first. **Missing** means an object needs to be created. **Present** only confirms it exists.
 
 Choose **one** installation path.
@@ -8,3 +9,7 @@ Choose **one** installation path.
 CRDs register APIs. RBAC grants the controller access. The Deployment runs the controller and a Service routes webhook requests.
 
 **C · Verify** — Expect an available controller, a ready webhook and active queues where configured. If CHECK fails, inspect the endpoints with `lab inspect webhook` and retry after reconciliation.
+
+Manual setup uses `lab prerequisite` to create missing dependencies and report conflicts. Inspect node Ready and deployment AVAILABLE first. Then compare the manifest with `lab inventory` and check health with `lab status`. The webhook dry run does not persist a Job.
+
+Run exercise blocks in order. Repeat only the reads during reconciliation. The last `lab check N` and CHECK poll the current state without doing the exercise. Use `lab explain quota` to review field sources.

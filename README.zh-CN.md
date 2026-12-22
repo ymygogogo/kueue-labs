@@ -23,7 +23,21 @@
 
 推荐按 00 → 05 学习。章节沿用相同的节点布局、租户和任务命名。切换 Scenario 会启动新集群，本章的安装清单只补齐前置资源。同一集群内再次安装会复用匹配的对象，配置冲突时先显示差异。已经完成的练习不会自动重置。
 
-用 `lab summary` 查看全局，`lab quota` 对照额度、预留和使用量，`lab workloads` 查看等待原因。00 第三步后执行 `lab trace train-a-02 -n tenant-a`，核对暂停状态与 Pod 是否存在。
+## 离开实验工具也能查账
+
+每章先运行原生查询、读字段，再用 `lab` 对照。以下示例适用于 00 第三步。先核对当前上下文并按实际集群替换名称。
+
+```bash
+kubectl config current-context
+kubectl get localqueues.kueue.x-k8s.io -A -o wide
+kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+kubectl describe workloads.kueue.x-k8s.io -n tenant-a
+kubectl get pods -n tenant-a -o wide
+```
+
+从入口找到预算，按型号核对 GPU 预留和准入量。沿 Job UID 找到 Workload 的 QuotaReserved 原因。有 Pod 时再查 PodScheduled 和节点。队列表格中的任务数、GPU 卡数与实际 GPU 利用率是三种不同指标。
+
+`lab explain quota` 查询字段来源，`lab explain trace` 说明所有权关系。`lab explain complete` 说明模拟写入范围。这些帮助命令只读取本地说明。`lab quota` 中 N/A 表示未报告，FREE 为名义额度减预留。
 
 ## 实验架构
 

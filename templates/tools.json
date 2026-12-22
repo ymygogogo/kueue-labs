@@ -1,0 +1,68 @@
+{
+  "queues": {
+    "example": "kubectl get localqueues.kueue.x-k8s.io -A -o wide",
+    "en": "Lists LocalQueues and ClusterQueues. Follow namespace/name → spec.clusterQueue. The counters count Workloads, not GPUs.",
+    "zh": "同时列出两级队列。用命名空间和名称定位入口，沿 spec.clusterQueue 找预算。计数列的单位是 Workload，卡数要查资源明细。",
+    "access": "Read-only"
+  },
+  "quota": {
+    "example": "kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq",
+    "en": "Per CQ and Flavor, match nvidia.com/gpu by name. QUOTA = nominalQuota. RESERVED and USED are totals from status.flavorsReservation and flavorsUsage. FREE = QUOTA − RESERVED. N/A means unreported.",
+    "zh": "按 CQ、Flavor 和 nvidia.com/gpu 名称对齐。QUOTA 取 nominalQuota，RESERVED 和 USED 分别取 status.flavorsReservation 和 flavorsUsage 中的 total。FREE = QUOTA − RESERVED，N/A 表示尚未报告。",
+    "access": "Read-only"
+  },
+  "gpu": {
+    "example": "kubectl describe nodes -l labs.kueue.dev/managed-by=kueue-labs",
+    "en": "Per virtual node, TOTAL is allocatable. REQUESTED sums regular container GPU requests of bound, unfinished Pods. FREE subtracts those requests. This estimates room, not utilization.",
+    "zh": "按虚拟节点统计。TOTAL 取 allocatable，REQUESTED 汇总已绑定且未结束的 Pod 普通容器 GPU 请求。FREE 是两者之差，无法衡量 GPU 实际利用率。",
+    "access": "Read-only"
+  },
+  "nodes": {
+    "example": "kubectl get nodes -L nvidia.com/gpu.product,topology.kubernetes.io/zone,labs.kueue.dev/rack",
+    "en": "Reads Node names and product, zone and rack labels. Ready describes node health.",
+    "zh": "读取 Node 名称、型号、区域和机架标签。Ready 表示节点健康状态。",
+    "access": "Read-only"
+  },
+  "jobs": {
+    "example": "kubectl get jobs.batch,pods -A -o wide",
+    "en": "For each tenant Job, GPU sums one Pod template’s container requests. STATE combines Job conditions, suspend, Workload reason and newest owned Pod phase. NODE reads spec.nodeName.",
+    "zh": "GPU 汇总租户 Job 中单个 Pod 模板的容器请求。STATE 综合 Job 条件、suspend、Workload 原因和最新所属 Pod 的 phase。NODE 取 spec.nodeName。",
+    "access": "Read-only"
+  },
+  "workloads": {
+    "example": "kubectl get workloads.kueue.x-k8s.io -A -o yaml",
+    "en": "Matches Workloads to tenant Jobs by controller UID. ADMITTED comes from Admitted, REASON from QuotaReserved, FLAVOR from the first PodSet assignment.",
+    "zh": "按控制器 UID 关联租户 Job。ADMITTED 来自 Admitted 条件，REASON 取 QuotaReserved 的原因，FLAVOR 取首个 PodSet 的准入分配。",
+    "access": "Read-only"
+  },
+  "trace": {
+    "example": "kubectl get jobs.batch,workloads.kueue.x-k8s.io,pods -n tenant-a -o yaml",
+    "en": "JOB -n NAMESPACE selects a Job. Its UID links the Workload and newest owned Pod. Read suspend, QuotaReserved reason, Admitted, assigned Flavor and nodeName. A dash means no value. Queue totals follow.",
+    "zh": "输入 Job 名和 -n 命名空间。按 Job UID 关联 Workload 和最新所属 Pod，显示暂停、预留原因、准入、型号和节点。横线表示无值，末尾附队列汇总。多 Pod 作业需查看全部副本。",
+    "access": "Read-only"
+  },
+  "summary": {
+    "example": "kubectl get clusterqueues.kueue.x-k8s.io,jobs.batch,workloads.kueue.x-k8s.io,pods,nodes -A",
+    "en": "Combines quota, jobs, workloads and gpu. Separate reads can capture different reconciliation times.",
+    "zh": "依次汇总 quota、jobs、workloads 和 gpu。每次请求时间不同，状态变化时请复查。",
+    "access": "Read-only"
+  },
+  "remember": {
+    "example": "kubectl get jobs.batch -n tenant-a -o custom-columns=NAME:.metadata.name,UID:.metadata.uid",
+    "en": "JOB -n NAMESPACE saves metadata.uid locally. A replacement with the same name fails the comparison.",
+    "zh": "按名称和命名空间将 Job UID 写入实验目录。同名重建后 UID 改变，后续检查会失败。",
+    "access": "Local file only"
+  },
+  "complete": {
+    "example": "kubectl get stages.kwok.x-k8s.io pod-complete -o yaml",
+    "en": "JOB -n NAMESPACE checks ownership, running state, virtual node and resourceVersion before labeling existing simulated Pods action=complete. KWOK reports success.",
+    "zh": "输入 Job 名和命名空间。核对 UID、运行状态、虚拟节点和资源版本后修改现有模拟 Pod 的 action 标签，触发 KWOK 上报成功。",
+    "access": "Writes simulated Pod labels"
+  },
+  "check": {
+    "example": "kubectl get jobs.batch,workloads.kueue.x-k8s.io,pods -A",
+    "en": "A step number selects read-only assertions. Poll until the expected state or timeout. Environment checks include a server dry run.",
+    "zh": "步骤号决定要核对的对象和条件。轮询至满足条件或超时。环境检查包含服务端试提交，不保存对象。",
+    "access": "Read-only"
+  }
+}

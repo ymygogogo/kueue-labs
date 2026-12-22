@@ -45,7 +45,7 @@
       "先让预训练持续运行，为研究员的小实验制造排队条件。",
       "现在会立即出现 Pod 吗？把 Job UID 记录到本地，稍后对比。",
       "先打印 Job UID，再找出拥有相同 owner UID 的那一行。",
-      "哪条条件说明实验为什么要等？",
+      "先停在这里，只用 kubectl 和 jq 试一次，再看下方参考命令。",
       "只让占满额度的 Pod 模拟成功退出，保留排队任务。",
       "核对原 UID 和两个条件。状态变化可能很快，不一定能看到中间态。",
       "谁选定了 GPU 型号？先看恢复后的 Job 模板。",
@@ -79,7 +79,7 @@
     "hints": {
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
       "1": "检查两级队列的 Active 条件。",
-      "2": "检查 lab trace train-a-01 -n tenant-a。",
+      "2": "执行 `kubectl describe job train-a-01 -n tenant-a`，检查事件和暂停状态。",
       "3": "确认 train-a-01 仍占用八卡。",
       "4": "检查 Workload 的 metadata.ownerReferences。",
       "5": "执行 kubectl describe workload -n tenant-a 查看条件。",
@@ -87,7 +87,22 @@
       "7": "确认首个 Workload 已结束。",
       "8": "对照 kubectl get resourceflavor gpu-a100 -o yaml。",
       "9": "若 Pod 为 Pending，检查 PodScheduled 和事件。",
-      "10": "用 lab jobs 排查其他活跃任务。"
+      "10": "执行 `kubectl get jobs -A`，先把剩余用量与活跃 Workload 对照，再判断是否发生泄漏。"
+    },
+    "interpretation": {
+      "3": "核对 Job 标签、Workload 队列名和 QuotaReserved 原因。暂停等待时，所属 Pod 列表应为空。",
+      "4": "Workload 和 Pod 都可以将 Job 作为控制器引用。PodSet 描述一组相同的请求。推演一下，1 个 Pod × 4 卡与 4 个 Pod × 1 卡总数相同，只有前者必须在同一台机器找齐四卡。",
+      "5": "沿 train-a-02 → default → tenant-a-cq 查账。唯一的 PodSet 申请四卡。train-a-01 占满八卡，第二单暂停且无 Pod。下一步结束 train-a-01。",
+      "7": "输出节选\n\n```text\nQuotaReserved  True\nAdmitted       True\nclusterQueue   tenant-a-cq\n```\n\n如果 QuotaReserved=True 而 Admitted 尚未为 True，先查 status.admissionChecks 和拓扑要求，再考虑节点事件。",
+      "9": "将 nodeName 对应到节点产品标签。绑定成功无法证明真实镜像已拉取或训练已启动。",
+      "6": "核对 Pod Succeeded → Job Complete → Workload Finished → 配额释放。Pod 可能很快消失，无需抓住标签瞬间。不要在生产集群批量修改 Pod 标签。"
+    },
+    "challenge": {
+      "5": "**独立排障** · 按 UID 找到等待的 Job 和对应 Workload。它要几卡？走哪个 LQ 和 CQ？谁占满预算？为何没有 Pod？预测结束谁能让它恢复。"
+    },
+    "production": "## 生产环境怎么查\n\n记录上下文、命名空间、时间和 Job UID。按实际环境替换示例名称。\n\n- 无 Workload → `kubectl describe job train-a-02 -n tenant-a`，查事件、接管范围和队列标签。\n- 未预留 → `kubectl describe workloads.kueue.x-k8s.io -n tenant-a`，匹配 owner UID，再查 reason、message、队列和型号。\n- 已预留未准入 → 查外部检查与拓扑要求。\n- 已准入无 Pod → 查 suspend、Job 事件、RBAC 和 ResourceQuota。\n- Pending → `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02`，先读 PodScheduled。已绑定再查镜像、挂载和容器错误。\n- Complete → 核对 Finished 和两份 CQ Total。先排除其他活跃任务，再判断额度是否未释放。",
+    "config": {
+      "6": "先核对 Stage 选择器。`simulation=gpu-job` 和 `action=complete` 必须同时匹配。运行中的 Pod 初始为 hold。命令只改现有 Pod，保留 Job 模板。KWOK 模拟 Succeeded，不执行 sleep。真实训练由进程退出、kubelet 上报状态。"
     }
   },
   "en": {
@@ -103,7 +118,7 @@
       "Keep a pretraining run alive while a researcher submits a smaller experiment.",
       "Will Kubernetes create a Pod immediately? Save the Job UID locally for comparison.",
       "Find the row whose owner UID matches the Job UID printed first.",
-      "Find the condition explaining why the experiment must wait.",
+      "Pause before reading the reference commands below. Use only kubectl and jq.",
       "Signal success on the blocking Pod only. Leave the waiting Job untouched.",
       "Compare the original UID and check both conditions. These transitions can happen too fast to see separately.",
       "Who selected the GPU product? Read the Job template before looking at placement.",
@@ -137,7 +152,7 @@
     "hints": {
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
       "1": "Check Active on both queues.",
-      "2": "Inspect lab trace train-a-01 -n tenant-a.",
+      "2": "Run `kubectl describe job train-a-01 -n tenant-a` and inspect its events and suspend flag.",
       "3": "Check that train-a-01 still occupies eight cards.",
       "4": "Inspect metadata.ownerReferences on each Workload.",
       "5": "Read the Workload conditions with kubectl describe workload -n tenant-a.",
@@ -145,7 +160,22 @@
       "7": "Check the first Workload has finished.",
       "8": "Compare the template with kubectl get resourceflavor gpu-a100 -o yaml.",
       "9": "For a Pending Pod inspect PodScheduled and events.",
-      "10": "Look for another active Job with lab jobs."
+      "10": "Run `kubectl get jobs -A`. Match any remaining usage to active Workloads before assuming a leak."
+    },
+    "interpretation": {
+      "3": "Look for the Job label, Workload queue name and QuotaReserved reason. An empty Pod list is expected while suspended.",
+      "4": "Both the Workload and Pod can name the Job as controller. A PodSet describes a group of identical requests. One Pod × 4 GPUs and four Pods × 1 GPU total four, but only the former requires four on one node.",
+      "5": "Follow train-a-02 → default → tenant-a-cq. The single PodSet requests four GPUs. train-a-01 holds all eight, so the Job stays suspended. Finish train-a-01 in the next step.",
+      "7": "Selected fields\n\n```text\nQuotaReserved  True\nAdmitted       True\nclusterQueue   tenant-a-cq\n```\n\nIf QuotaReserved=True but Admitted is not True, inspect status.admissionChecks and topology requirements before investigating node events.",
+      "9": "Compare nodeName with the node product label. Binding does not establish that a real image pulled or that training started.",
+      "6": "Verify Pod Succeeded → Job Complete → Workload Finished → quota release. The Pod may disappear before you see its updated label. Never bulk-label production Pods."
+    },
+    "challenge": {
+      "5": "**Try it yourself** · Identify the waiting Job and its Workload by UID. How many GPUs does it request? Which LQ and CQ does it use? Who holds the quota? Explain the missing Pod and predict whose completion would unblock it."
+    },
+    "production": "## On a real cluster\n\nRecord the context, namespace, timestamp and Job UID. Replace the example names.\n\n- No Workload → `kubectl describe job train-a-02 -n tenant-a`. Check events, integration scope and queue labels.\n- No reservation → `kubectl describe workloads.kueue.x-k8s.io -n tenant-a`. Match owner UID, reason, message, queue and Flavor.\n- Reserved but waiting → inspect admission checks and topology.\n- Admitted without a Pod → inspect suspend, Job events, RBAC and ResourceQuota.\n- Pending → `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02`. Read PodScheduled, then image, mount and container errors if bound.\n- Complete → verify Finished and both CQ totals. Check other active Jobs before reporting leaked quota.",
+    "config": {
+      "6": "Read the Stage selector first. `simulation=gpu-job` and `action=complete` must both match. A running Pod starts with hold. The command changes the live Pod, leaving the Job template intact. KWOK simulates Succeeded without executing sleep. In production the process exits and kubelet reports status."
     }
   },
   "diagram": "Job → Workload → QuotaReserved → Admitted\nJob resumed → Pod → Finished",

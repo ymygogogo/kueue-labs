@@ -23,7 +23,21 @@ Planned labs 06–12 cover quota release, Cohorts, borrowing and lending limits,
 
 Follow 00 → 05 using the same topology, tenant names and Job conventions. Each scenario starts a new cluster and installs its prerequisites on request. Repeating setup within a cluster reuses matching objects, reports conflicting settings and preserves exercise progress.
 
-Run `lab summary` for an overview, `lab quota` for reservations and usage, and `lab workloads` for waiting reasons. After step 3 of lab 00, use `lab trace train-a-02 -n tenant-a` to check suspension and whether a Pod exists.
+## Investigate without lab
+
+Read the native fields before checking the lab summary. Try these reads after step 3 of lab 00. Check your context and replace the sample names on another cluster.
+
+```bash
+kubectl config current-context
+kubectl get localqueues.kueue.x-k8s.io -A -o wide
+kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+kubectl describe workloads.kueue.x-k8s.io -n tenant-a
+kubectl get pods -n tenant-a -o wide
+```
+
+Follow the queue, match the GPU Flavor and compare reservation with admission. Match the Job UID to its Workload and read the QuotaReserved reason. If a Pod exists, check PodScheduled and node assignment. Workload counts, GPU requests and physical utilization answer different questions.
+
+`lab explain quota` documents field sources, `lab explain trace` covers ownership and `lab explain complete` describes simulated writes. These help commands read local text only. In `lab quota`, N/A means unreported and FREE is nominal quota minus reservation.
 
 ## Architecture
 

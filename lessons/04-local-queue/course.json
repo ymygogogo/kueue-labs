@@ -74,9 +74,20 @@
       "4": "核对两个 ClusterQueue 的 Flavor 列表。",
       "5": "先核对原任务 UID，避免重建。",
       "6": "查看 QuotaReserved 的 message。",
-      "7": "用 lab queues 核对两条路由。",
+      "7": "用 `kubectl get localqueues.kueue.x-k8s.io -A -o wide` 对照两条引用。",
       "8": "核对原 UID 和实时标签。"
-    }
+    },
+    "interpretation": {
+      "3": "用命名空间和名称共同确定入口。先沿两个 `spec.clusterQueue` 找预算。LQ 统计实际用量，nominalQuota 配在 CQ。",
+      "4": "沿 LQ 的 flavorsUsage 找 nvidia.com/gpu。A 应为 gpu-a100=4，B 为 gpu-h100=4。缺行时先查 Active，再 describe 入口。",
+      "6": "读取 QuotaReserved 的 message。没有新 Pod 且还有四卡余额，扩额前先核对成员资格。",
+      "8": "比较已保存的 UID 和两份 LQ 用量。B 从 4 升至 5，同时核对 B 的第一个 Pod 仍在运行。",
+      "7": "输出节选\n\n```text\nselector  tenant-b\nlabel     blocked\n```"
+    },
+    "challenge": {
+      "7": "**独立排障** · 只改哪个字段就能恢复 B，且不扩大其他命名空间的权限？"
+    },
+    "production": "## 生产环境怎么查\n\n先用 `kubectl describe localqueue default -n tenant-b` 找到 CQ，检查 Active，再把 namespaceSelector 与 `kubectl get ns tenant-b --show-labels` 比较。生产中限制修改这些标签的权限。"
   },
   "en": {
     "intro": "How do two teams use default and still land on different GPUs? Break one tenant label and repair it in 20 minutes.",
@@ -124,9 +135,20 @@
       "4": "Compare the two ClusterQueue flavor lists.",
       "5": "Check the running Job UID before recreating anything.",
       "6": "Read the message on QuotaReserved.",
-      "7": "Review both queue targets with lab queues.",
+      "7": "Compare both targets with `kubectl get localqueues.kueue.x-k8s.io -A -o wide`.",
       "8": "Check both UID and the live label."
-    }
+    },
+    "interpretation": {
+      "3": "The identity is namespace/name. Follow `spec.clusterQueue` on both entries before comparing usage. The LQ reports usage while the CQ defines nominalQuota.",
+      "4": "Match nvidia.com/gpu under each LQ’s flavorsUsage. A should show gpu-a100=4 and B gpu-h100=4. Missing status? Check Active and describe the LQ again.",
+      "6": "Read the QuotaReserved message. With no new Pod and four GPUs still free, check membership before raising quota.",
+      "8": "Compare the saved UID and the two LQ totals. B moves from 4 to 5. Check the original B Pod also kept running.",
+      "7": "Selected fields\n\n```text\nselector  tenant-b\nlabel     blocked\n```"
+    },
+    "challenge": {
+      "7": "**Try it yourself** · Which single field can restore B without widening access for other namespaces?"
+    },
+    "production": "## On a real cluster\n\nStart with `kubectl describe localqueue default -n tenant-b`. Follow the CQ, check Active and compare its namespaceSelector to `kubectl get ns tenant-b --show-labels`. Restrict who can change these labels."
   },
   "diagram": "tenant-a/default → tenant-a-cq → A100\ntenant-b/default → tenant-b-cq → H100",
   "recap": [

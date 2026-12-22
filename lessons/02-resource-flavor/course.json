@@ -70,16 +70,30 @@
     ],
     "hints": {
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
-      "1": "节点缺失时检查 lab inspect kwok。",
+      "1": "用 `kubectl describe pods -n kube-system -l app=kwok-controller` 查控制器事件。",
       "2": "与 gpu-a100-01 的标签逐项对照。",
       "3": "核对 NVIDIA-H100 的拼写和大小写。",
       "4": "检查 tenant-a-cq 的 Active 条件。",
-      "5": "用 lab trace train-h100 -n tenant-a 对照选择器与分配结果。",
+      "5": "用 `kubectl get resourceflavor gpu-h100 -o yaml` 对照 Job 选择器与 Workload 分配结果。",
       "6": "检查 ClusterQueue 的 resourceGroups 中的顺序。",
       "7": "检查该 Workload 中 QuotaReserved 的 message。",
       "8": "再次提交前确认旧 Job 已删除。",
       "9": "检查 PodScheduled，将单机可分配量与请求量对照。"
-    }
+    },
+    "config": {
+      "2": "Flavor 名称供队列引用。`nodeLabels` 对照节点型号，`nodeTaints` 告诉 Kueue 需要考虑哪些污点。只写容忍条件不能指定型号。"
+    },
+    "interpretation": {
+      "5": "用提交时的 nodeSelector 对照 `status.admission.podSetAssignments[].flavors`，再按 Pod 的 NODE 回查产品标签。每种型号各占 2 卡。",
+      "6": "对比提交清单和返回的 Job，恢复后的 selector 可能含有已分配 Flavor 注入的标签。",
+      "7": "NoMatchingFlavor 发生在预留前。还没有 Pod，查节点调度事件解释不了这次失败。",
+      "8": "旧 UID 和新 UID 应不同。这次替换了任务，和暂停后原任务恢复有区别。 若名称相同也必须核对 UID。",
+      "9": "输出节选\n\n```text\nPodScheduled  False  Unschedulable\nInsufficient nvidia.com/gpu\n```\n\nA100 用量为 6 + 9 = 15，H100 为 2。17 卡已准入，其中 8 卡已绑定，另 9 卡属于未调度的 Pod。核对 `PodScheduled=False` 和调度消息。"
+    },
+    "challenge": {
+      "9": "**独立排障** · 再加一台八卡节点能解决这个单 Pod 的问题吗？可以调整哪项请求？"
+    },
+    "production": "## 生产环境怎么查\n\n用 `kubectl get resourceflavors.kueue.x-k8s.io -o yaml` 对照原始约束。准入后用 `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large` 查调度证据。"
   },
   "en": {
     "intro": "Which cards can this model use? Compare placement, an impossible product request and a single-Pod limit in 20 minutes.",
@@ -124,16 +138,30 @@
     ],
     "hints": {
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
-      "1": "Check lab inspect kwok if nodes are absent.",
+      "1": "Check controller events with `kubectl describe pods -n kube-system -l app=kwok-controller`.",
       "2": "Compare keys with gpu-a100-01 labels.",
       "3": "Check case and spelling of NVIDIA-H100.",
       "4": "Inspect Active on tenant-a-cq.",
-      "5": "Compare the job selector and assigned flavor with lab trace train-h100 -n tenant-a.",
+      "5": "Compare `kubectl get resourceflavor gpu-h100 -o yaml` with the Job selector and Workload assignment.",
       "6": "Inspect resourceGroups order on the ClusterQueue.",
       "7": "Read the QuotaReserved message on the invalid Workload.",
       "8": "Check that the old Job is gone before submitting again.",
       "9": "Check PodScheduled and compare single-node allocatable with the request."
-    }
+    },
+    "config": {
+      "2": "A Flavor name is a queue reference. `nodeLabels` matches a node product. `nodeTaints` tells Kueue which tolerations matter. A toleration alone never selects a model."
+    },
+    "interpretation": {
+      "5": "Compare the original nodeSelector to `status.admission.podSetAssignments[].flavors`, then look up the actual Pod NODE in the product list. Check two GPUs per model.",
+      "6": "Compare the original template with the returned Job. The restored selector can contain labels injected from the chosen Flavor.",
+      "7": "NoMatchingFlavor arises before reservation. No Pod exists, so node scheduling events cannot explain this failure.",
+      "8": "The old and new UIDs must differ. This is a replacement, unlike a suspended Job resuming. Compare UIDs even when names match.",
+      "9": "Selected fields\n\n```text\nPodScheduled  False  Unschedulable\nInsufficient nvidia.com/gpu\n```\n\nA100 usage = 6 + 9 = 15. H100 usage = 2. Of 17 admitted GPUs, eight are bound and nine belong to the unscheduled Pod. Look for `PodScheduled=False` and the scheduling message."
+    },
+    "challenge": {
+      "9": "**Try it yourself** · Would another eight-GPU node help this single Pod? Which request could you change?"
+    },
+    "production": "## On a real cluster\n\nCheck `kubectl get resourceflavors.kueue.x-k8s.io -o yaml` against the original constraints. After admission, use `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large` for scheduler evidence."
   },
   "diagram": "nodeLabels → ResourceFlavor\nWorkload → assigned flavor → Pod node",
   "recap": [

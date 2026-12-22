@@ -1,3 +1,6 @@
+# @action
 kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
-lab check 2
+# @native
 kubectl get localqueues -A
+# @verify
+lab check 2

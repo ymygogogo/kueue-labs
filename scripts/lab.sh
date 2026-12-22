@@ -31,7 +31,7 @@ verify(){
 }
 fetch(){
   if [[ ! -s manifests.yaml ]]; then
-    curl -fsSL --retry 2 --max-time 30 "$url" -o "download.$$"
+    curl -fsSL --retry 2 --retry-all-errors --max-time 30 "$url" -o "download.$$"
     verify "download.$$"
     mv "download.$$" manifests.yaml
   else verify manifests.yaml; fi
@@ -131,7 +131,7 @@ prerequisite(){
     if .kind=="Namespace" then .metadata.labels["labs.kueue.dev/tenant"]==$w.metadata.labels["labs.kueue.dev/tenant"]
     elif .kind=="ResourceFlavor" then .spec.nodeLabels==$w.spec.nodeLabels and .spec.nodeTaints==$w.spec.nodeTaints
     elif .kind=="ClusterQueue" then .spec.resourceGroups==$w.spec.resourceGroups and
-       .spec.namespaceSelector==$w.spec.namespaceSelector and (.spec.cohort//"")=="" and (.spec.stopPolicy//"None")=="None"
+       .spec.namespaceSelector==$w.spec.namespaceSelector and (.spec.cohortName//"")=="" and (.spec.stopPolicy//"None")=="None"
     else .spec.clusterQueue==$w.spec.clusterQueue and (.spec.stopPolicy//"None")=="None" end' <<<"$actual" >/dev/null; then
     echo "Reusing $1"
   else
@@ -182,6 +182,10 @@ install(){
   echo "Done ($SECONDS s) log $log"
 }
 case ${1:-help} in
+  explain)
+    jq -er --arg name "${2:-}" '
+      .[$name] // error("Choose one of "+(keys|join(", "))) |
+      .en, "", ("Access  "+.access), "Try", .example' tools.json;;
   preflight)
     if [[ ! -s real.json ]]; then
       waitfor 180 baseline
@@ -208,11 +212,11 @@ case ${1:-help} in
   prepare) guard_nodes; prepare_kwok;;
   prepare-kueue) verify manifests.yaml; pin manifests.yaml kueue.yaml;;
   nodes) k get nodes -L nvidia.com/gpu.product,topology.kubernetes.io/zone,labs.kueue.dev/rack;;
-  gpu) gpu_table;;
-  quota) quota_table;;
-  jobs|workloads) job_table "$1";;
+  gpu) gpu_table | table_view;;
+  quota) quota_table | table_view;;
+  jobs|workloads) job_table "$1" | table_view;;
   trace) [[ $# == 4 && $3 == -n ]] || { echo 'Usage: lab trace JOB -n NAMESPACE'; exit 2; }
-         job_table trace "$2" "$4"; quota_table;;
+         job_table trace "$2" "$4"; quota_table | table_view;;
   summary) summary;;
   queues) k get clusterqueues,localqueues -A;;
   remember)
@@ -230,7 +234,7 @@ case ${1:-help} in
   logs) tail -100 "$log";;
   inventory) prepare_kwok >&2; fetch >&2; report "${2:-}";;
   version) echo "Target $version"; k version; k get deploy "$deploy" -n "$sys" -o jsonpath='{.spec.template.spec.containers[*].image}{"\n"}';;
-  status) gpu_table; k get nodes; kwok_ready; stages_ready; gpu_ready; k get pods -n "$sys"; k get clusterqueues,localqueues -A; k get clusterqueues -o json | jq -c '.items[]|{name:.metadata.name,resources:.spec.resourceGroups,reserved:.status.flavorsReservation,admitted:.status.flavorsUsage}'; core;;
+  status) gpu_table | table_view; k get nodes; kwok_ready; stages_ready; gpu_ready; k get pods -n "$sys"; k get clusterqueues,localqueues -A; k get clusterqueues -o json | jq -c '.items[]|{name:.metadata.name,resources:.spec.resourceGroups,reserved:.status.flavorsReservation,admitted:.status.flavorsUsage}'; core;;
   inspect)
     case ${2:-} in
       kwok) k -n kube-system get deployment kwok-controller -o wide; k -n kube-system get cm kwok -o yaml;;
@@ -259,6 +263,7 @@ case ${1:-help} in
     esac;;
   hint) jq -r --arg s "${2:-environment}" '.en.hints[$s]//.en.plan' course.json;;
   *) echo 'Installation and diagnostics'
+     echo 'lab explain quota|gpu|nodes|queues|jobs|workloads|trace|summary|remember|complete|check'
      echo 'lab nodes | gpu | jobs | workloads | quota | summary | trace JOB -n NAMESPACE | queues | job complete NAME -n NAMESPACE | inspect kwok|stages'
      echo 'lab plan [--full] | install [kwok|stages|nodes|kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N';;
 esac

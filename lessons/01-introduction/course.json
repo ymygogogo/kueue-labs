@@ -32,7 +32,7 @@
       "追踪恢复过程"
     ],
     "body": [
-      "对照 lab nodes 和 Pod 的 NODE 列。哪台机器真正运行控制器？",
+      "将 Pod 的 NODE 列与节点名对照。两个控制器实际运行在哪台 Worker 上？",
       "向 API 试提交一个指定队列且 suspend=false 的 Job。查看返回字段，然后查询已保存的 Job。",
       "找出运行身份、控制策略以及四种 API 的作用域，沿着命名空间请求追踪到集群预算。",
       "创建两个命名空间，只有 A 拥有 default 入口，指向八卡 A100 队列。",
@@ -63,15 +63,31 @@
     ],
     "hints": {
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
-      "1": "用 lab inspect controller 和 lab inspect kwok 检查选择器。",
-      "2": "运行 lab inspect webhook 和 lab check webhook。",
-      "3": "用 lab inventory --crds 和 lab inspect config 核对。",
+      "1": "先用 `kubectl describe deploy -n kueue-system kueue-controller-manager` 查 nodeSelector，再用 `kubectl describe pods -n kueue-system` 看事件。",
+      "2": "用 `kubectl get endpointslices -n kueue-system -o yaml` 查就绪地址，再核对 Webhook 规则和选择器。",
+      "3": "用 `kubectl get crd workloads.kueue.x-k8s.io` 查注册状态。遇到 Forbidden 时用 `kubectl auth can-i get crd` 核实权限。",
       "4": "用 kubectl describe localqueue default -n tenant-a 查看关联。",
       "5": "检查 B 是否意外创建了 default 队列，或 Job 是否带队列标签。",
-      "6": "用 lab summary 排查额外任务。",
+      "6": "用 `kubectl get jobs -A --show-labels` 排查绕过队列的任务。",
       "7": "对照提交清单和 kubectl get job train-default -n tenant-a -o yaml。",
       "8": "用 kubectl describe workloads -n tenant-a 复核条件。"
-    }
+    },
+    "interpretation": {
+      "2": "输入先显式改成 suspend=false，服务端返回 true。只看 Webhook 端点或原本就暂停的 Job 都无法证明发生了修改。",
+      "3": "看 NAMESPACED 决定是否传 -n。将 ServiceAccount 与绑定的 subjects、roleRef 对照。只看绑定名称无法证明权限。",
+      "5": "对照 Job UID 与 Workload 的 owner。B 没有 default LQ，当前策略下这份无标签任务绕过队列核算。",
+      "8": "核对 Pod Succeeded → Job Complete → Workload Finished → 配额释放。Pod 可能很快消失，无需抓住标签瞬间。不要在生产集群批量修改 Pod 标签。",
+      "7": "输出节选\n\n```text\nkueue.x-k8s.io/queue-name=default\nsuspend: true\n```"
+    },
+    "config": {
+      "3": "分开核对命名空间管理范围、default 队列自动填充和 `manageJobsWithoutQueueName`。结合当前版本检查挂载配置与默认值，配置文件省略某项不意味着关闭。",
+      "7": "两份源清单都没写 queue-name。比较保存后的标签。本实验变更了命名空间和可用入口，全局策略保持不变。",
+      "8": "先核对 Stage 选择器。`simulation=gpu-job` 和 `action=complete` 必须同时匹配。运行中的 Pod 初始为 hold。命令只改现有 Pod，保留 Job 模板。KWOK 模拟 Succeeded，不执行 sleep。真实训练由进程退出、kubelet 上报状态。"
+    },
+    "challenge": {
+      "8": "**独立排障** · 备份 Job 突然排队。修改控制器之前，先查哪个实际标签和哪项命名空间策略？"
+    },
+    "production": "## 生产环境怎么查\n\n先查 `kubectl get job -n tenant-a train-default -o yaml`，再查 `kubectl get cm -n kueue-system kueue-manager-config -o yaml`。把维护命名空间纳入管理前核对作用范围、集成、默认填充和无队列策略。"
   },
   "en": {
     "intro": "Who suspends a Job? Compare two unlabeled submissions in 20 minutes and trace the webhook, controller and scheduler.",
@@ -82,7 +98,7 @@
       "Which controller creates Pods after admission?"
     ],
     "body": [
-      "Identify the real worker. Which Pods actually execute code? Compare their NODE column with lab nodes.",
+      "Compare Pod NODE with Node names. Which worker actually runs both controllers?",
       "Send an explicitly queued Job with suspend=false through a server dry run. Read the returned field and list Jobs.",
       "Find the service account, policy and the scope of four core APIs. Follow a namespace request into a shared budget.",
       "Create two namespaces but give only A a default LocalQueue. Route it to an eight-GPU A100 queue.",
@@ -113,15 +129,31 @@
     ],
     "hints": {
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
-      "1": "Check lab inspect controller and lab inspect kwok.",
-      "2": "Check lab inspect webhook and lab check webhook.",
-      "3": "Use lab inventory --crds and lab inspect config.",
+      "1": "Check nodeSelector and Pod events with `kubectl describe deploy -n kueue-system kueue-controller-manager` and `kubectl describe pods -n kueue-system`.",
+      "2": "Check ready addresses with `kubectl get endpointslices -n kueue-system -o yaml`, then inspect webhook rules and selectors.",
+      "3": "Use `kubectl get crd workloads.kueue.x-k8s.io`. If Forbidden, check access with `kubectl auth can-i get crd`.",
       "4": "Inspect kubectl describe localqueue default -n tenant-a.",
       "5": "Check for an unexpected default LocalQueue or a queue label.",
-      "6": "Check lab summary for extra Jobs.",
+      "6": "Inspect `kubectl get jobs -A --show-labels` for Jobs running outside these queues.",
       "7": "Compare the submitted YAML with kubectl get job train-default -n tenant-a -o yaml.",
       "8": "Inspect kubectl describe workloads -n tenant-a."
-    }
+    },
+    "interpretation": {
+      "2": "The input explicitly changes suspend to false. The server returns true. The endpoint alone cannot prove mutation. A Job already submitted suspended would not prove it either.",
+      "3": "NAMESPACED tells you when to pass -n. Follow the ServiceAccount into binding subjects and roleRef. A binding name alone cannot prove permission.",
+      "5": "Match the Job UID against Workload owners. B has no default LQ and its unlabeled Job runs outside queue accounting in this configuration.",
+      "8": "Verify Pod Succeeded → Job Complete → Workload Finished → quota release. The Pod may disappear before you see its updated label. Never bulk-label production Pods.",
+      "7": "Selected fields\n\n```text\nkueue.x-k8s.io/queue-name=default\nsuspend: true\n```"
+    },
+    "config": {
+      "3": "Separate namespace scope, default queue assignment and `manageJobsWithoutQueueName`. Inspect the mounted configuration and API defaults for this version. An omitted field may use a default.",
+      "7": "Both source manifests omit queue-name. Compare the persisted labels. This test changes the namespace and available LQ, leaving global policy untouched.",
+      "8": "Read the Stage selector first. `simulation=gpu-job` and `action=complete` must both match. A running Pod starts with hold. The command changes the live Pod, leaving the Job template intact. KWOK simulates Succeeded without executing sleep. In production the process exits and kubelet reports status."
+    },
+    "challenge": {
+      "8": "**Try it yourself** · A backup Job suddenly waits. Which stored label and namespace policy would you inspect before changing the controller?"
+    },
+    "production": "## On a real cluster\n\nInspect `kubectl get job -n tenant-a train-default -o yaml`, then `kubectl get cm -n kueue-system kueue-manager-config -o yaml`. Check namespace selection, integrations, queue defaulting and the unlabelled Job policy before including maintenance namespaces."
   },
   "diagram": "Job → Webhook → Workload\nLocalQueue → ClusterQueue → Flavor\nAdmitted → Job controller → Pod\nkube-scheduler → Node",
   "recap": [

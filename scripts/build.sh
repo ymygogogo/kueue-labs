@@ -27,19 +27,89 @@ prose(){
       echo
       jq -r --arg l "$locale" --argjson i "$number" '.[$l].body[$i-1]' "$course";;
     result)
-      jq -r --arg l "$locale" --argjson i "$number" --arg heading "$label" --arg expected "$expected" '
-        .[$l] | "", ("**"+$expected+"**"), "", ("> "+.expected[$i-1]), "", .why[$i-1], "", ("**"+$heading+"**"), "", .hints[$i|tostring]' "$course";;
+      jq -r --arg l "$locale" --argjson i "$number" --arg expected "$expected" '
+        .[$l] | "", ("**"+$expected+"**"), "", ("> "+.expected[$i-1]), "", .why[$i-1], (.interpretation[$i|tostring] | select(.) | "",.)' "$course";;
     finish)
       jq -r --arg l "$locale" --arg completed "$done_title" --arg review "$review" '
         ("## "+$completed+" · "+.id), "", .[$l].finish, "",
         (.recap[] as $i | "- ✓ "+.[$l].expected[$i-1]), "",
-        ("## "+$review), "", (.[$l].questions[] | "- "+.), ""' "$course"
+        .[$l].production,"",("## "+$review), "", (.[$l].questions[] | "- "+.), ""' "$course"
       if [[ -n $next ]]; then
         title=$(jq -r --arg l "$locale" '.id+" "+(if $l=="zh" then .zh.title else .title end)' "$next/course.json")
         printf '**[%s → %s](%s/%s%s)**\n\n%s\n\n' "$continue_label" "$title" "$base" "${next##*/}" "$suffix" "$fresh"
       fi
       printf '[%s](%s)\n\n---\n\n' "$catalog" "${base%/scenario}";;
   esac
+}
+# Each marker begins a standalone terminal block. Track first use per scenario.
+render_step(){
+  local i=$1 part line tool title file="$lesson/$1.sh"
+  local -a sections=()
+  local -a reminders=()
+  local -A blocks=()
+  while IFS= read -r line; do
+    if [[ $line == '# @'* ]]; then
+      part=${line#* @}
+      [[ -z ${blocks[$part]+x} ]] || { echo "Duplicate $part in $file" >&2; return 1; }
+      sections+=("$part")
+    else
+      blocks[$part]+="$line"$'\n'
+    fi
+  done < "$file"
+  [[ ${blocks[native]} == *kubectl* && ${blocks[verify]} == "lab check $i"$'\n' ]]
+  prose exercise "$i"
+  jq -r --arg l "$locale" --arg i "$i" '.[$l] | (.config[$i],.challenge[$i]) | select(.) | "",.' "$course"
+  for part in "${sections[@]}"; do
+    [[ -n ${blocks[$part]:-} ]] || { echo "Empty $part in $file" >&2; return 1; }
+    case $part in
+      before) title='Before the change|操作前核对';;
+      action) title='Apply the change|动手操作';;
+      route) title='Find the queue in this namespace|从命名空间找到队列入口';;
+      request) title='Read the request and its owner|核对请求与任务归属';;
+      budget) title='Compare the two GPU totals|核对 GPU 预留和准入量';;
+      decision) title='Check the admission decision|查看准入条件与分配结果';;
+      native) title='Inspect with kubectl|用 kubectl 观察';;
+      compare) title='Compare with lab · read only|用 lab 对照 · 只读';;
+      advanced) title='Optional · recompute|进阶 · 自己复算';;
+      verify) title="$verify|$verify";;
+      *) echo "Unknown section $part in $file" >&2; return 1;;
+    esac
+    if [[ $locale == zh ]]; then title=${title#*|}; else title=${title%|*}; fi
+    printf '\n**%s**\n' "$title"
+    if [[ $part == native ]]; then
+      jq -r --arg l "$locale" --arg i "$i" '.[$l].native[$i] | select(.) | "",.' "$course"
+    fi
+    reminders=()
+    for tool in $(awk '/^lab /{print ($2=="job" ? $3 : $2)}' <<<"${blocks[$part]}"); do
+      if [[ -z ${seen[$tool]:-} ]]; then
+        jq -er --arg k "$tool" --arg l "$locale" '
+          .[$k][$l] // error("Missing explanation for "+$k) |
+          "\n`lab "+(if $k=="complete" then "job " else "" end)+$k+"` · "+.' templates/tools.json
+        seen[$tool]=1
+      elif [[ $part == compare ]]; then
+        case $tool in
+          quota) reminders+=("quota ← CQ status");;
+          gpu) reminders+=("gpu ← Node + Pod requests");;
+          jobs|trace) reminders+=("$tool ← Job UID");;
+          workloads) reminders+=("workloads ← conditions");;
+          queues) reminders+=("queues ← LQ + CQ");;
+          nodes) reminders+=("nodes ← labels");;
+          summary) reminders+=("summary ← CQ + Job + Pod");;
+        esac
+      fi
+    done
+    if ((${#reminders[@]})); then
+      printf '\n'
+      printf '`%s` ' "${reminders[@]}"
+      printf '\n'
+    fi
+    printf '\n```\n%s```{{exec}}\n' "${blocks[$part]}"
+    if [[ $part == native ]]; then
+      prose result "$i"
+    fi
+  done
+  jq -r --arg l "$locale" --arg i "$i" --arg heading "$label" '
+    "", ("**"+$heading+"**"), "", .[$l].hints[$i]' "$course"
 }
 example(){
   local path="$stage/resources/$1.yaml"
@@ -61,6 +131,7 @@ for lesson in lessons/"${LAB:-}"*; do
   stage=$tmp/files-$slug
   mkdir -p "$stage/resources"
   jq '{id,deps,en:{plan:.en.plan,hints:.en.hints,expected:.en.expected}}' "$course" > "$stage/course.json"
+  jq 'map_values(del(.zh))' templates/tools.json > "$stage/tools.json"
   cp templates/version "$stage"
   cp scripts/lab.sh "$stage/lab"
   cp scripts/check.sh "$stage/check"
@@ -103,6 +174,7 @@ for lesson in lessons/"${LAB:-}"*; do
       verify=验证
       reference=快速入门
     fi
+    declare -A seen=([check]=1)
     out=$tmp/$name
     mkdir -p "$out"
     cp templates/foreground.sh "$out"
@@ -123,7 +195,7 @@ for lesson in lessons/"${LAB:-}"*; do
     step environment
     {
       prose environment
-      printf '`lab plan --full`{{exec}}\n\n## A · %s\n\n`lab install`{{exec}}\n\n## B · %s\n' "$guided" "$manual"
+      printf '\n```\nkubectl config current-context\nlab plan --full\n```{{exec}}\n\n## A · %s\n\n`lab install`{{exec}}\n\n## B · %s\n' "$guided" "$manual"
       sed "s/\$(cat version)/$(cat templates/version)/g" templates/manual.sh > "$tmp/manual.sh"
       code templates/gpu.sh
       code "$tmp/manual.sh"
@@ -136,15 +208,12 @@ for lesson in lessons/"${LAB:-}"*; do
         printf '\n`lab prerequisite %s`{{exec}}\n' "$dep"
       done < <(jq -r '.deps[]' "$course")
       echo; echo "## C · $verify"
-      printf '\n```\nlab inventory\nlab status\nlab check environment\n```{{exec}}\n'
+      printf '\n```\nkubectl get nodes\nkubectl get deploy -n kueue-system\nlab inventory\nlab status\nlab check environment\n```{{exec}}\n'
     } > "$out/environment/text.md"
     for i in $(seq 1 "$(jq '.steps|length' "$course")"); do
       step "$i"
       {
-        prose exercise "$i"
-        code "$lesson/$i.sh"
-        prose result "$i"
-        grep -qx "lab check $i" "$lesson/$i.sh" || printf '\n`lab check %s`{{exec}}\n' "$i"
+        render_step "$i"
         mapfile -t paths < <(sed -n 's|^kubectl apply -f /opt/kueue-labs/resources/\(.*\)\.yaml$|\1|p' "$lesson/$i.sh")
         if ((${#paths[@]})); then
           printf '\n---\n\n%s\n' "$optional"

@@ -1,4 +1,9 @@
+# @action
 kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
-lab check 1
+# @native
+kubectl get clusterqueues.kueue.x-k8s.io tenant-a-cq -o json | jq .spec.resourceGroups
+kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+# @compare
 lab quota
-kubectl get clusterqueue tenant-a-cq -o json | jq .spec.resourceGroups
+# @verify
+lab check 1

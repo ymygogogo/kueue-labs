@@ -14,7 +14,14 @@ for src in lessons/"${LAB:-}"*; do
   slug=${src##*/}
   jq -e '(.diagram|length>0) and ((.steps|length) as $n | (.observe|type=="array" and all(.[]; .>=1 and .<=$n)) and (.recap|length>0 and all(.[]; .>=1 and .<=$n)) and (.zh.steps|length==$n) and ([.title,.zh.title,.steps[],.zh.steps[]]|all(.[];type=="string" and length>0)) and ([.zh,.en] | all(.[];
     (.why|length)==$n and (.expected|length)==$n and (.questions|length>=2) and (.body|length)==$n and (.hints|length)==($n+1) and
-    ([.intro,.plan,.finish,.why[],.expected[],.questions[],.body[],.hints[]]|all(.[];type=="string" and length>0)))))' "$src/course.json" >/dev/null
+    ([.intro,.plan,.finish,.production,.why[],.expected[],.questions[],.body[],.hints[]]|all(.[];type=="string" and length>0)))))' "$src/course.json" >/dev/null
+  jq -e '
+    . as $c | (.steps|length) as $n |
+    all(["config","interpretation","challenge","native"][];
+      . as $section |
+      (($c.en[$section] // {} | keys) == ($c.zh[$section] // {} | keys)) and
+      all([$c.en[$section],$c.zh[$section]][] | (. // {}) | to_entries[];
+        (.key | tonumber | .>=1 and .<=$n) and (.value|type=="string" and length>0)))' "$src/course.json" >/dev/null
   for locale in en zh; do
     if [[ $locale == en ]]; then
       d=dist/$slug
@@ -41,13 +48,14 @@ for src in lessons/"${LAB:-}"*; do
     stage=$tmp/$slug-$locale
     mkdir "$stage"
     sed '1,/^base64 -d/d;/^ARCHIVE$/,$d' "$d/background.sh" | base64 -d | tar xz -C "$stage"
+    jq 'map_values(del(.zh))' templates/tools.json | cmp - "$stage/tools.json"
     cmp scripts/lab.sh "$stage/lab"
     cmp scripts/observe.sh "$stage/observe.sh"
     cmp scripts/check.sh "$stage/check"
     cmp scripts/gpu.sh "$stage/gpu.sh"
     [[ $(find "$stage/nodes" -name "*.yaml" | wc -l) == 8 ]]
     for node in "$stage"/nodes/*.yaml; do yq -e '.status.capacity."nvidia.com/gpu" == "8"' "$node" >/dev/null; done
-    if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,gpu.sh,observe.sh,course.json} "$d"/{foreground.sh,background.sh} "$src"/*.sh; then
+    if grep -Pn '[\p{Han}]|lab lang ' "$stage"/{lab,check,gpu.sh,observe.sh,tools.json,course.json} "$d"/{foreground.sh,background.sh} "$src"/*.sh; then
       echo "Expected English-only metadata and runtime files" >&2
       exit 1
     fi
@@ -72,9 +80,25 @@ for src in lessons/"${LAB:-}"*; do
         break
       fi
     done
-    for f in "$src"/*.sh; do
-      i=${f##*/}
-      grep -B "$(wc -l < "$f")" '^```{{exec}}' "$d/${i%.sh}/text.md" | sed '$d' | cmp - "$f"
+    declare -A explained=()
+    for i in $(seq 1 "$(jq '.steps|length' "$src/course.json")"); do
+      f=$src/$i.sh
+      page=$d/$i/text.md
+      # Compare all executable blocks, excluding inert YAML and examples.
+      awk '/^```/{if ($0=="```{{exec}}") printf "%s",body; body=""; next} {body=body $0 "\n"}' "$page" |
+        cmp - <(sed '/^# @/d' "$f")
+      awk '/^# @/{section=$2; next}
+        section=="@native" && /kubectl /{native=1}
+        /^lab (gpu|nodes|queues|quota|jobs|workloads|summary|trace)( |$)/ &&
+          (!native || section!="@compare"){exit 1}
+        END{if (!native || section!="@verify") exit 1}' "$f"
+      for tool in $(awk '/^lab / && $2!="check"{print ($2=="job"?$3:$2)}' "$f"); do
+        if [[ -z ${explained[$tool]:-} ]]; then
+          desc=$(jq -er --arg key "$tool" --arg l "$locale" '.[$key][$l] | select(length>0)' templates/tools.json)
+          grep -Fq "$desc" "$page"
+          explained[$tool]=1
+        fi
+      done
     done
     echo "OK $d"
   done

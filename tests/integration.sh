@@ -58,18 +58,44 @@ if [[ $LAB == 00 ]]; then
 fi
 lab inventory --json | jq -e 'length>0 and all(.[];.state!="Missing")'
 bash "$d/environment/verify.sh"
+# Run each rendered block in a new shell, like an independent click.
+run_blocks(){
+  awk '/^```/ {
+        if ($0=="```{{exec}}") printf "(\n%s)\n",body
+        body=""
+        next
+      } {body=body $0 "\n"}' "$1" | bash -eo pipefail
+}
+# Independently calculate the reported GPU rows from raw API data.
+compare_quota(){
+  local raw
+  raw=$(kubectl get clusterqueues.kueue.x-k8s.io -o json)
+  lab quota | jq -Rse --argjson raw "$raw" '
+    (split("\n")[1:] | map(select(length>0) | split("\t")) | sort) as $shown |
+    def gpu($rows;$model):
+      first($rows[]? | select(.name==$model) | .resources[]? |
+        select(.name=="nvidia.com/gpu") | .total) // "N/A";
+    [$raw.items[] as $q | $q.spec.resourceGroups[].flavors[] as $f |
+      $f.resources[] | select(.name=="nvidia.com/gpu") |
+      .nominalQuota as $n |
+      gpu($q.status.flavorsReservation;$f.name) as $held |
+      [$q.metadata.name,$f.name,$n,$held,gpu($q.status.flavorsUsage;$f.name),
+       (if $held=="N/A" then "N/A" else (($n|tonumber)-($held|tonumber)|tostring) end)]
+    ] | sort == $shown' >/dev/null
+}
 for index in $(seq 1 "$(jq '.steps|length' "$src/course.json")"); do
   f=$src/$index.sh
   n=${f##*/}
   if ! jq -e --argjson i "$index" '.observe | index($i)!=null' "$src/course.json" >/dev/null; then
     if (cd "$root" && ./check "${n%.sh}"); then echo "Premature pass $n"; exit 1; fi
   fi
-  bash -e "$f"
+  run_blocks "$d/$index/text.md"
   for try in {1..2}; do
     if bash "$d/${n%.sh}/verify.sh"; then break; fi
     kubectl get workloads,pods -A
     if ((try==2)); then kubectl get events -A; exit 1; fi
   done
+  compare_quota
 done
 # The real CNI must stay healthy after virtual node creation.
 lab check environment

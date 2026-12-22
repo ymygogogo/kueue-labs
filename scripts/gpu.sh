@@ -28,7 +28,7 @@ pin(){
 asset(){
   local file=$1 digest=$2
   if [[ ! -s $file ]]; then
-    curl -fsSL --max-time 45 --retry 2 "https://github.com/kubernetes-sigs/kwok/releases/download/$kwok_version/$file" -o "$file.$$"
+    curl -fsSL --max-time 45 --retry 2 --retry-all-errors "https://github.com/kubernetes-sigs/kwok/releases/download/$kwok_version/$file" -o "$file.$$"
     echo "$digest  $file.$$" | sha256sum -c -
     mv "$file.$$" "$file"
   fi

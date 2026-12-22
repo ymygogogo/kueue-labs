@@ -1,4 +1,9 @@
+# @action
 kubectl label ns tenant-b labs.kueue.dev/tenant=blocked --overwrite
-lab check 5
+# @native
 kubectl get ns tenant-b --show-labels
+kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
+# @compare
 lab jobs
+# @verify
+lab check 5

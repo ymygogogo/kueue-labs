@@ -38,9 +38,9 @@
       "归还两队的额度"
     ],
     "body": [
-      "A、B 共用硬件。先看 lab gpu 最后一行的 TOTAL，再数 A100 节点。对照 lab quota 的 QUOTA 和 USED。",
+      "A、B 共用节点。A 可以用掉 B 的空闲额度吗？先查入口，再数卡。",
       "A 队启动预训练，一次申请 8 张卡。先算一算团队和集群各剩多少。",
-      "A 队再申请 4 卡。记下 train-a-02 的 UID，查看 suspended、reason 和 pod，再到 Pod 列表找它。",
+      "先预测第二份四卡请求会增加预留吗？记下 UID，在 describe 中用 Owner References 找到属于 train-a-02 的申请。",
       "换到 B 队的 default 入口提交相同请求。A 队更早提交的任务会挡住它吗？",
       "只让 train-a-01 模拟成功退出。不要修改两个四卡任务。",
       "对照之前记下的 UID，等检查通过后再读两队的用量。",
@@ -56,7 +56,7 @@
       "三个任务全部完成，两队均为 0/8，集群空闲 64 卡。"
     ],
     "why": [
-      "lab gpu 的 FREE 按节点扣除已绑定请求，lab quota 的 FREE 按队列扣除预留。两队没有加入共享组。",
+      "应看到 `tenant-a/default → tenant-a-cq` 和 `tenant-b/default → tenant-b-cq`。在 describe 中沿 gpu-a100 → Resources → nvidia.com/gpu 读取 Nominal Quota 与两组 Total。最后一条查询列出带 Job 标签的 Pod，初始为空。",
       "Pod 绑定到一台 A100 节点，另外三台仍有 24 张 A100。",
       "4 卡请求超过剩余的 0 卡。Kueue 让 Job 继续暂停，调度器还没收到 Pod。",
       "两个 ClusterQueue 独立核算。两队使用相同型号，结果差异来自各自剩余的预算。",
@@ -67,12 +67,32 @@
     "hints": {
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
       "1": "检查两个队列的 Flavor 都为 gpu-a100，且各自有已激活的 default 入口。",
-      "2": "用 lab trace train-a-01 -n tenant-a 查看实际绑定节点。",
+      "2": "用 `kubectl get pods -n tenant-a -o wide` 查 NODE。若为空，读 PodScheduled 和事件。",
       "3": "运行 kubectl describe workloads -n tenant-a 检查 QuotaReserved。",
-      "4": "运行 lab queues 核对两个 default 分别指向哪个 ClusterQueue。",
-      "5": "用 lab inspect stages 查看 pod-complete 规则。",
+      "4": "用 `kubectl get localqueues.kueue.x-k8s.io -A` 确认两个入口指向不同 CQ。",
+      "5": "对照 `kubectl describe stages.kwok.x-k8s.io pod-complete` 的两项标签。Pod 已消失时看 Job 条件。",
       "6": "核对原 Job UID 与当前 Workload 的 owner，避免重建任务。",
-      "7": "用 lab summary 对照两个命名空间的 Job 和 Workload。"
+      "7": "用 `kubectl get jobs,workloads.kueue.x-k8s.io -A` 排查未结束的任务。"
+    },
+    "config": {
+      "1": "`-A` 跨命名空间查询，省略时只看当前命名空间。这里的 `default` 是 LocalQueue（LQ）的名称。沿 CLUSTERQUEUE 列找到集群级预算（CQ）。`-o wide` 增加显示列，不会把任务数换算成卡数。",
+      "2": "先看 train-a-01 的关键字段。Job 标签 `kueue.x-k8s.io/queue-name: default` 指向本命名空间的 LQ。清单主动设置 `spec.suspend: true`，阻止 Job 提前创建 Pod。准入后 Kueue 恢复 Job。\n\n`spec.template.metadata.labels` 会传给 Pod。`simulation=gpu-job` 标记模拟任务，`action=hold` 让已运行的 Pod 暂不匹配完成规则。nodeSelector 限定虚拟节点，容忍 fake 污点只解除这项排斥条件。\n\n```yaml\nrequests: {cpu: \"16\", memory: 128Gi, nvidia.com/gpu: \"8\"}\n```",
+      "5": "先核对 Stage 选择器。`simulation=gpu-job` 和 `action=complete` 必须同时匹配。运行中的 Pod 初始为 hold。命令只改现有 Pod，保留 Job 模板。KWOK 模拟 Succeeded，不执行 sleep。真实训练由进程退出、kubelet 上报状态。"
+    },
+    "interpretation": {
+      "2": "输出节选\n\n```text\nAdmitted Workloads: 1\ngpu-a100 / nvidia.com/gpu\n  Nominal Quota: 8\n  Reservation Total: 8\n  Usage Total: 8\n```\n\n`Admitted Workloads = 1` 表示一份申请。本例一个 PodSet 要 1 个 Pod，每个请求 8 卡。LQ 和 CQ 都能读到 GPU Total = 8。预留和准入记录了同一批卡，不能相加。实际 NODE 名称可能不同。 最后一条命令动态读取实际节点的 Allocated resources。Requests 反映申请量，不代表 GPU 的实际忙碌程度。",
+      "3": "输出节选\n\n```text\nType: QuotaReserved\nStatus: False\nReason: WaitingForQuota\n```\n\n按 Job UID 查 Workload。`QuotaReserved=False` 解释等待原因。没有所属 Pod，调度器就无从调度。核对 CQ 仍预留 8 卡，排队请求没有把它变成 12。",
+      "4": "两队都申请 A100。B 使用自身额度，节点已绑定 12 卡，剩余 52 卡。这个结果不需要借用或优先级就能解释。",
+      "6": "两次观察间 A 可能直接从 8 变为 4。比较提交时保存的 UID。只在最后一步要求归零。",
+      "5": "核对 Pod Succeeded → Job Complete → Workload Finished → 配额释放。Pod 可能很快消失，无需抓住标签瞬间。不要在生产集群批量修改 Pod 标签。",
+      "1": "输出节选\n\n```text\nNAMESPACE  NAME     CLUSTERQUEUE\ntenant-a   default  tenant-a-cq\ntenant-b   default  tenant-b-cq\n```"
+    },
+    "challenge": {
+      "7": "**独立排障** · 复算每次提交后的节点余量。为什么 B 启动前和预训练结束后都可能剩 56 卡？"
+    },
+    "production": "## 生产环境怎么查\n\n执行 `kubectl get localqueues.kueue.x-k8s.io -A -o wide`，沿引用执行 `kubectl describe clusterqueue tenant-a-cq`。将 GPU Total 与实际节点的 Pod 请求对照，留意未接管的任务。",
+    "native": {
+      "2": "用 Pod 上的 Job 名称标签动态找到实际节点，再读 Allocated resources。还没绑定时命令没有输出，可在验证后重新查询。"
     }
   },
   "en": {
@@ -84,9 +104,9 @@
       "Why did B start first? Would a new node raise A’s quota?"
     ],
     "body": [
-      "A and B share hardware. Read TOTAL in lab gpu, then compare QUOTA and USED for the two queues. Count the A100 nodes.",
+      "A and B share nodes. Can A spend B’s idle budget? Find the two routes first, then count cards.",
       "A starts pretraining. Will this consume the entire cluster or just A’s budget?",
-      "A submits another four-GPU Job. Note its UID and compare suspended, reason and pod. Look for a Pod belonging to train-a-02.",
+      "Predict whether a second four-GPU request raises reservations. Record its UID and match train-a-02 in Owner References.",
       "Submit the same demand under B’s default queue. Does the older request in A block it?",
       "Trigger the simulated exit of train-a-01. Leave both four-GPU Jobs untouched.",
       "Compare the UID with your earlier note. Wait for the check before reading both budgets.",
@@ -102,7 +122,7 @@
       "Three completed Jobs · both queues 0/8 · 64 GPUs free."
     ],
     "why": [
-      "FREE in lab gpu counts unrequested cards on nodes. In lab quota it counts the queue budget left after reservations. The teams have no sharing agreement.",
+      "Expect `tenant-a/default → tenant-a-cq` and `tenant-b/default → tenant-b-cq`. In describe, follow gpu-a100 → Resources → nvidia.com/gpu. Compare Nominal Quota with both status totals. The final query lists Pods carrying a Job label and starts empty.",
       "A Pod bound to one A100 node. The other three A100 nodes still offer 24 GPUs.",
       "There is no Pod to schedule yet. Kueue keeps the Job suspended because four exceeds the remaining zero.",
       "The two ClusterQueues account independently. Both select A100, so the difference comes from the tenant budget.",
@@ -113,12 +133,32 @@
     "hints": {
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
       "1": "Check that both queues use gpu-a100 and have an active default LocalQueue.",
-      "2": "Check the assigned node with lab trace train-a-01 -n tenant-a.",
+      "2": "Check NODE in `kubectl get pods -n tenant-a -o wide`. If empty, read PodScheduled and events.",
       "3": "Inspect QuotaReserved with kubectl describe workloads -n tenant-a.",
-      "4": "Compare both LocalQueue targets with lab queues.",
-      "5": "Check lab inspect stages and the pod-complete selector.",
+      "4": "Run `kubectl get localqueues.kueue.x-k8s.io -A` and verify the two different CQ targets.",
+      "5": "Compare the two labels to `kubectl describe stages.kwok.x-k8s.io pod-complete`. If the Pod is gone, check the Job condition.",
       "6": "Compare the old Job UID and current Workload owner. Do not recreate the Job.",
-      "7": "Inspect Jobs and Workloads in both namespaces with lab summary."
+      "7": "Run `kubectl get jobs,workloads.kueue.x-k8s.io -A` and look for an unfinished owner."
+    },
+    "config": {
+      "1": "`-A` spans namespaces. Without it you see only the current namespace. `default` here names a LocalQueue (LQ). Read CLUSTERQUEUE to find its cluster-wide budget (CQ). `-o wide` adds columns, it cannot convert counts to cards.",
+      "2": "Read `train-a-01.yaml` before applying. The Job label `kueue.x-k8s.io/queue-name: default` selects this namespace’s LQ. The author sets `spec.suspend: true` to prevent early Pod creation. Kueue resumes the Job after admission.\n\n`spec.template.metadata.labels` goes onto the Pod. `simulation=gpu-job` marks a simulated task. `action=hold` keeps it outside the completion rule even after it starts. The selector limits placement to virtual nodes. Tolerating the fake taint only removes that exclusion.\n\n```yaml\nrequests: {cpu: \"16\", memory: 128Gi, nvidia.com/gpu: \"8\"}\n```",
+      "5": "Read the Stage selector first. `simulation=gpu-job` and `action=complete` must both match. A running Pod starts with hold. The command changes the live Pod, leaving the Job template intact. KWOK simulates Succeeded without executing sleep. In production the process exits and kubelet reports status."
+    },
+    "interpretation": {
+      "2": "Selected fields\n\n```text\nAdmitted Workloads: 1\ngpu-a100 / nvidia.com/gpu\n  Nominal Quota: 8\n  Reservation Total: 8\n  Usage Total: 8\n```\n\n`Admitted Workloads = 1` counts one request. This Job needs one Pod × 8 GPUs. In both LQ and CQ find GPU Total = 8. The same eight cards appear in reservation and usage. Never add them. The actual NODE can vary. The last query reads Allocated resources from the bound node. Requests cannot tell you how busy the GPU is.",
+      "3": "Selected fields\n\n```text\nType: QuotaReserved\nStatus: False\nReason: WaitingForQuota\n```\n\nFollow the Job UID to its Workload. `QuotaReserved=False` explains the wait. No owned Pod means no scheduling attempt. Check the CQ still reserves 8, not 12.",
+      "4": "Both request A100. B uses its own four cards. The 12 bound requests leave 52 free. Neither borrowing nor priority is needed.",
+      "6": "A can go straight from 8 to 4 between observations. Compare the UID saved at submission. Only the final step requires zero.",
+      "5": "Verify Pod Succeeded → Job Complete → Workload Finished → quota release. The Pod may disappear before you see its updated label. Never bulk-label production Pods.",
+      "1": "Selected fields\n\n```text\nNAMESPACE  NAME     CLUSTERQUEUE\ntenant-a   default  tenant-a-cq\ntenant-b   default  tenant-b-cq\n```"
+    },
+    "challenge": {
+      "7": "**Try it yourself** · Reconstruct node FREE for each submission. Why can it be 56 both before B starts and after pretraining finishes?"
+    },
+    "production": "## On a real cluster\n\nRun `kubectl get localqueues.kueue.x-k8s.io -A -o wide`. Follow the CQ with `kubectl describe clusterqueue tenant-a-cq`. Compare its GPU totals with Pod requests on the actual node. The node inventory may include unmanaged Jobs.",
+    "native": {
+      "2": "Find the actual node via the Pod’s Job label and read Allocated resources. If the Pod is still unbound, repeat this query after verification."
     }
   },
   "diagram": "Team A → 8 A100  |  Team B → 8 A100\nCohort = none",
