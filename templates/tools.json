@@ -64,5 +64,11 @@
     "en": "A step number selects read-only assertions. Poll until the expected state or timeout. Environment checks include a server dry run.",
     "zh": "步骤号决定要核对的对象和条件。轮询至满足条件或超时。环境检查包含服务端试提交，不保存对象。",
     "access": "Read-only"
+  },
+  "capture": {
+    "en": "Wait for the named state and save local evidence tied to this queue and Job. Stop on timeout. No cluster writes.",
+    "zh": "等待指定状态并在本地记录队列和任务标识，供页末验收。超时请停下排查，不会改动集群。",
+    "access": "Local evidence only",
+    "example": "kubectl get jobs,workloads,clusterqueues -A"
   }
 }

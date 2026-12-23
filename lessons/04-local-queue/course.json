@@ -8,156 +8,201 @@
     "team-b-h100"
   ],
   "steps": [
-    "Create tenant identities",
-    "Connect A",
-    "Reuse the name in B",
-    "Compare equal requests",
-    "Break the membership label",
-    "Request one more GPU",
-    "Locate the mismatch",
-    "Repair B without resubmitting"
+    "Deliver two queues named default",
+    "How can identical names yield different models?",
+    "Repair a tenant label with spare quota"
+  ],
+  "inline": [
+    "tenant-a",
+    "tenant-b",
+    "team-a-localqueue",
+    "team-b-localqueue"
+  ],
+  "observe": [],
+  "diagram": "tenant-a/default → A100 × 8\ntenant-b/default → H100 × 8",
+  "recap": [
+    1,
+    2,
+    3
   ],
   "zh": {
-    "title": "租户入口 LocalQueue",
-    "intro": "两个团队都向 default 提交，为什么会落到不同型号？用 20 分钟复现并修复租户标签错误。",
+    "intro": "两队都要求用 default 提交训练，后端各自管理。用约 20 分钟交付入口，再修复一次租户标签事故。",
+    "finish": "提交入口由 Namespace 和队列名共同定位。后端预算和租户匹配条件需要同时满足。",
+    "production": "生产中通过 RBAC 控制谁能提交 Job、修改入口和编辑 Namespace 标签。限制高权限变更并审计，不要依靠队列名实现访问控制。",
     "plan": "预先准备两个八卡队列。A 使用 A100，B 使用 H100。命名空间和入口由你创建。",
-    "finish": "队列名在命名空间内生效。生产中要用 RBAC 限制成员标签的修改权限。下一章按 UID 追踪单个任务。",
     "questions": [
-      "如何区分两个 default？",
-      "看哪个条件可以区分标签错误与配额不足？"
-    ],
-    "steps": [
-      "定义两个租户",
-      "创建 A 的入口",
-      "B 也使用同名入口",
-      "提交等量请求",
-      "模拟标签误改",
-      "有余量却无法提交新任务？",
-      "定位不匹配的字段",
-      "只修复标签，保留原任务"
+      "两个同名入口何时共享额度？",
+      "为什么只改标签就能恢复？"
     ],
     "body": [
-      "对照 Namespace 标签和队列的 namespaceSelector。",
-      "在 tenant-a 创建 default。此时 B 的命名空间里也有它吗？",
-      "在 tenant-b 也使用 default，令 spec.clusterQueue 指向 tenant-b-cq。",
-      "每队申请 4 卡，不指定型号。对照每个 Workload 的 Flavor 和 Pod 所在节点。",
-      "将 B 的租户标签改为 blocked，保持队列与任务不变。检查已经运行的 Pod。",
-      "B 还剩 4 卡。提交一个单卡任务，记录 UID。哪个条件失败了？",
-      "对照选择器和实时标签。按最初的租户规划，应修复哪一处？",
-      "恢复 B 的标签，核对等待任务的 UID 及两队的用量变化。"
+      "应用团队希望共用一份提交模板。先核对后端允许的标签，再配置两个同名入口。",
+      "各交一份四卡请求。用任务、准入记录和落点证明路由正确。",
+      "模拟一次误操作。B 的老任务仍在运行，新的一卡任务无法启动。不能删除任务，也不能扩大配额。"
     ],
     "expected": [
-      "两个租户标签值分别为 tenant-a 和 tenant-b。",
-      "只有 tenant-a/default。",
-      "两个 default 都处于激活状态，分别指向各自的集群队列。",
-      "A 落到 A100，B 落到 H100，两队各用 4/8。",
-      "标签不再匹配，两个在运行的任务都继续执行。",
-      "原因为 Misconfigured，没有对应 Pod，B 仍用 4/8。",
-      "期望 tenant-b，实际 blocked。",
-      "原任务在 H100 启动。B 占 5/8，A 仍占 4/8。"
+      "两个 default 都 Active，各自指向不同的 ClusterQueue。",
+      "A 使用 4 张 A100，B 使用 4 张 H100。",
+      "B 的原任务恢复，H100 使用量为 5。A 仍使用 4 张 A100。"
     ],
     "why": [
-      "选择器限定可使用集群队列的命名空间。",
-      "LocalQueue 是命名空间级资源。",
-      "Job 所属命名空间决定同名标签指向的入口。",
-      "同名入口对应不同的集群队列，提供不同型号的资源。",
-      "在本实验中，改变标签不会取消已有准入。",
-      "额度足够，命名空间却不满足队列的准入范围。",
-      "修改队列选择器会影响其他命名空间。这里只恢复误改的标签。",
-      "命名空间重新匹配后，Kueue 可以准入原来等待的请求。"
+      "LocalQueue 是命名空间资源。相同名称可以共存，指向同一池时也可能共享额度。",
+      "同一个请求会同时反映在入口和后端的统计里，将两层相加会重复计数。",
+      "恢复匹配关系后控制器重新评估等待任务。增加额度无法修复标签错误。"
     ],
     "hints": {
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
-      "1": "检查 labs.kueue.dev/tenant 键名。",
-      "2": "检查 metadata.namespace。",
-      "3": "分别在两个命名空间 describe default。",
-      "4": "核对两个 ClusterQueue 的 Flavor 列表。",
-      "5": "先核对原任务 UID，避免重建。",
-      "6": "查看 QuotaReserved 的 message。",
-      "7": "用 `kubectl get localqueues.kueue.x-k8s.io -A -o wide` 对照两条引用。",
-      "8": "核对原 UID 和实时标签。"
+      "1": "若映射不正确，先检查 metadata.namespace 和 spec.clusterQueue。",
+      "2": "若两队型号相同，沿入口检查池名和 podSetAssignments。",
+      "3": "若仍等待，按 owner UID 重新核对条件，确认修复的是 Namespace 标签。"
     },
-    "interpretation": {
-      "3": "用命名空间和名称共同确定入口。先沿两个 `spec.clusterQueue` 找预算。LQ 统计实际用量，nominalQuota 配在 CQ。",
-      "4": "沿 LQ 的 flavorsUsage 找 nvidia.com/gpu。A 应为 gpu-a100=4，B 为 gpu-h100=4。缺行时先查 Active，再 describe 入口。",
-      "6": "读取 QuotaReserved 的 message。没有新 Pod 且还有四卡余额，扩额前先核对成员资格。",
-      "8": "比较已保存的 UID 和两份 LQ 用量。B 从 4 升至 5，同时核对 B 的第一个 Pod 仍在运行。",
-      "7": "输出节选\n\n```text\nselector  tenant-b\nlabel     blocked\n```"
+    "sections": [
+      {
+        "selectors": {
+          "title": "从平台侧查准入范围",
+          "before": "查看两个池的 namespaceSelector 和 Flavor。",
+          "after": "A 池允许标签值 tenant-a 并提供 gpu-a100，B 池允许 tenant-b 并提供 gpu-h100。"
+        },
+        "tenants": {
+          "title": "先创建租户",
+          "before": "metadata.name 用于定位。metadata.labels 决定是否匹配选择器。",
+          "after": "在两个 Namespace 中核对 labs.kueue.dev/tenant。名称碰巧和标签值相同，选择器只比较标签。"
+        },
+        "entry": {
+          "title": "部署两个入口",
+          "before": "两个 metadata.name 相同，比较 namespace 和 spec.clusterQueue。",
+          "after": "**预期字段示意（节选）**\n\n```text\nNAMESPACE   NAME      CLUSTERQUEUE\ntenant-a    default   tenant-a-cq\ntenant-b    default   tenant-b-cq\n```\n\n在 NAMESPACE 列区分两行。将队列名和 Namespace 一起记入工单。"
+        }
+      },
+      {
+        "jobs": {
+          "title": "使用相同队列标签",
+          "before": "两份 Job 的 queue-name 都是 default，注意 Namespace。",
+          "after": "两份 Job 在不同命名空间。标签本身不包含后端池名。"
+        },
+        "routes": {
+          "title": "从分配追到节点",
+          "before": "从 Workload 查 clusterQueue 和 GPU Flavor，再按 NODE 验证型号。",
+          "after": "**预期字段示意（节选）**\n\n```text\ntrain-a-02  tenant-a-cq  gpu-a100\ntrain-b-01  tenant-b-cq  gpu-h100\n```\n\ntrain-a-02 → tenant-a-cq → gpu-a100。train-b-01 → tenant-b-cq → gpu-h100。"
+        },
+        "count": {
+          "title": "核对两层统计",
+          "before": "分别读取入口和后端的预留、使用量。",
+          "after": "本例每个池只有一个入口。按同一型号核对两层 GPU total，都应为 4。"
+        }
+      },
+      {
+        "incident": {
+          "title": "注入一次错误",
+          "before": "仅在实验环境将 tenant-b 的租户标签改为 blocked。提交一张卡并记录身份。",
+          "after": "记下 train-b-02 的 UID。只有新任务处于暂停，老任务仍运行。"
+        },
+        "diagnose": {
+          "title": "先排额度，再查资格",
+          "before": "查等待原因、队列选择器、实际标签及现存 Pod。",
+          "after": "**预期字段示意（节选）**\n\n```text\nowner: train-b-02\n  QuotaReserved: False\n  reason: Misconfigured\n  labs.kueue.dev/tenant=blocked\n```\n\nQuotaReserved=False，reason=Misconfigured。8−4=4，足够容纳 1 卡，但选择器要求 tenant-b，实际为 blocked。"
+        },
+        "repair": {
+          "title": "只恢复标签",
+          "before": "不要重新 apply Job。修复后比较原 UID、两队 Pod 和使用量。",
+          "after": "原 UID 的 suspend=false，B 的新 Pod 落到 H100，A 的任务保持运行。"
+        }
+      }
+    ],
+    "shortcut": {
+      "2": "**可选捷径** · `lab queues` 汇总入口和池。故障时仍需查 Namespace 标签。"
     },
-    "challenge": {
-      "7": "**独立排障** · 只改哪个字段就能恢复 B，且不扩大其他命名空间的权限？"
-    },
-    "production": "## 生产环境怎么查\n\n先用 `kubectl describe localqueue default -n tenant-b` 找到 CQ，检查 Active，再把 namespaceSelector 与 `kubectl get ns tenant-b --show-labels` 比较。生产中限制修改这些标签的权限。"
+    "title": "租户入口 LocalQueue",
+    "steps": [
+      "两个团队都要 default",
+      "同名入口如何分配不同型号？",
+      "有额度却无法接入：修复租户标签"
+    ]
   },
   "en": {
-    "intro": "How do two teams use default and still land on different GPUs? Break one tenant label and repair it in 20 minutes.",
+    "intro": "Both teams want a queue named default with independent backends. Deliver both routes and repair a tenant label incident in about 20 minutes.",
+    "finish": "A namespace and queue name identify the route. Both pool capacity and namespace eligibility matter.",
+    "production": "Use RBAC to govern submissions, queue edits and namespace label changes. Audit privileged writes. Queue names alone cannot enforce access control.",
     "plan": "Prepare two eight-GPU queues. A uses A100 and B uses H100. Create both tenant entry points yourself.",
-    "finish": "Queue names have namespace scope. Control edits to membership labels with RBAC. Next, trace one Job by UID.",
     "questions": [
-      "What distinguishes two queues called default?",
-      "Which condition separates a label mismatch from insufficient quota?"
+      "When would two defaults share quota?",
+      "Why did repairing one label work?"
     ],
     "body": [
-      "Compare each namespace label to the matching namespaceSelector.",
-      "Create default in tenant-a. Can B see the same queue in its own namespace?",
-      "Reuse default in tenant-b but point spec.clusterQueue to tenant-b-cq.",
-      "Send four GPUs per team with no product selector. Read the flavor and node for each.",
-      "Set B’s label to blocked without changing its queue or Job. Check the running Pod.",
-      "B has four cards left. Submit a one-GPU Job and record its UID. Which condition fails?",
-      "Compare the selector with the live label. Which one should be repaired under the original policy?",
-      "Restore B’s label and compare the waiting UID and both teams’ counters."
+      "Teams want one submission template. Check backend selectors before creating two identically named routes.",
+      "Submit four cards per tenant. Prove routing from jobs, admissions and placement.",
+      "Simulate a bad edit. B’s existing job runs but a one-card request stalls. Keep all jobs and limits intact."
     ],
     "expected": [
-      "The two labels are tenant-a and tenant-b.",
-      "Only tenant-a/default exists.",
-      "Both default queues are active with distinct targets.",
-      "A → A100 · B → H100 · each uses 4/8.",
-      "The label no longer matches. Both running Jobs continue.",
-      "Misconfigured · no Pod · B still uses 4/8.",
-      "Expected tenant-b, found blocked.",
-      "The original Job runs on H100. B uses 5/8 and A stays at 4/8."
+      "Both defaults are active and point to different pools.",
+      "A uses four A100s and B four H100s.",
+      "The original request resumes. B uses five H100s while A keeps four A100s."
     ],
     "why": [
-      "The selector limits which namespaces may use a ClusterQueue.",
-      "LocalQueue belongs to its namespace.",
-      "The Job namespace disambiguates the queue label.",
-      "The two routes assign different flavors even though both Jobs use default.",
-      "In this experiment the label change does not revoke an existing admission.",
-      "The namespace fails the membership test despite sufficient quota.",
-      "Changing the queue selector could affect other namespaces. Restore the single incorrect label.",
-      "Kueue can admit the waiting request once the namespace matches again."
+      "LocalQueues are namespaced. Names can repeat and routes targeting the same pool may share quota.",
+      "A request appears on both local and cluster counters. Adding the two levels would double count it.",
+      "Restoring eligibility triggers reconsideration. More quota would not repair a label mismatch."
     ],
     "hints": {
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
-      "1": "Check the labs.kueue.dev/tenant key.",
-      "2": "Check metadata.namespace.",
-      "3": "Describe default separately in both namespaces.",
-      "4": "Compare the two ClusterQueue flavor lists.",
-      "5": "Check the running Job UID before recreating anything.",
-      "6": "Read the message on QuotaReserved.",
-      "7": "Compare both targets with `kubectl get localqueues.kueue.x-k8s.io -A -o wide`.",
-      "8": "Check both UID and the live label."
+      "1": "Check metadata.namespace and spec.clusterQueue for routing errors.",
+      "2": "If models match unexpectedly inspect pool names and podSetAssignments.",
+      "3": "Match conditions by owner UID and confirm you repaired the namespace label."
     },
-    "interpretation": {
-      "3": "The identity is namespace/name. Follow `spec.clusterQueue` on both entries before comparing usage. The LQ reports usage while the CQ defines nominalQuota.",
-      "4": "Match nvidia.com/gpu under each LQ’s flavorsUsage. A should show gpu-a100=4 and B gpu-h100=4. Missing status? Check Active and describe the LQ again.",
-      "6": "Read the QuotaReserved message. With no new Pod and four GPUs still free, check membership before raising quota.",
-      "8": "Compare the saved UID and the two LQ totals. B moves from 4 to 5. Check the original B Pod also kept running.",
-      "7": "Selected fields\n\n```text\nselector  tenant-b\nlabel     blocked\n```"
-    },
-    "challenge": {
-      "7": "**Try it yourself** · Which single field can restore B without widening access for other namespaces?"
-    },
-    "production": "## On a real cluster\n\nStart with `kubectl describe localqueue default -n tenant-b`. Follow the CQ, check Active and compare its namespaceSelector to `kubectl get ns tenant-b --show-labels`. Restrict who can change these labels."
-  },
-  "diagram": "tenant-a/default → tenant-a-cq → A100\ntenant-b/default → tenant-b-cq → H100",
-  "recap": [
-    3,
-    4,
-    6,
-    8
-  ],
-  "observe": [
-    7
-  ]
+    "sections": [
+      {
+        "selectors": {
+          "title": "Read eligibility from the pools",
+          "before": "Read namespaceSelector and Flavor for both pools.",
+          "after": "A accepts tenant-a and offers gpu-a100. B accepts tenant-b and offers gpu-h100."
+        },
+        "tenants": {
+          "title": "Create tenants first",
+          "before": "metadata.name identifies the object. metadata.labels determines whether the selector matches.",
+          "after": "Check labs.kueue.dev/tenant on both. Names happen to match values, but the selector reads labels."
+        },
+        "entry": {
+          "title": "Create the routes",
+          "before": "Both metadata.name values match. Compare namespace and spec.clusterQueue.",
+          "after": "**Expected fields (abridged)**\n\n```text\nNAMESPACE   NAME      CLUSTERQUEUE\ntenant-a    default   tenant-a-cq\ntenant-b    default   tenant-b-cq\n```\n\nDistinguish the two rows by NAMESPACE. Record both namespace and name in tickets."
+        }
+      },
+      {
+        "jobs": {
+          "title": "Use the same queue label",
+          "before": "Both Jobs label queue-name as default. Check their namespaces.",
+          "after": "The Jobs occupy different namespaces. The label does not name a backend pool."
+        },
+        "routes": {
+          "title": "Trace assignments to nodes",
+          "before": "Read clusterQueue and GPU Flavor from each Workload, then match NODE to model.",
+          "after": "**Expected fields (abridged)**\n\n```text\ntrain-a-02  tenant-a-cq  gpu-a100\ntrain-b-01  tenant-b-cq  gpu-h100\n```\n\nExpect train-a-02 → tenant-a-cq → gpu-a100 and train-b-01 → tenant-b-cq → gpu-h100."
+        },
+        "count": {
+          "title": "Audit both levels",
+          "before": "Read reservations and usage on both levels.",
+          "after": "Each pool has one route here. Compare GPU totals for the same model across levels. Expect four each."
+        }
+      },
+      {
+        "incident": {
+          "title": "Inject one bad edit",
+          "before": "In the sandbox only, change tenant-b’s tenant label to blocked. Submit one card and record identity.",
+          "after": "Note train-b-02’s UID. Only the new Job is suspended. The old one continues."
+        },
+        "diagnose": {
+          "title": "Check budget, then eligibility",
+          "before": "Inspect waiting reason, queue selector, actual labels and Pods.",
+          "after": "**Expected fields (abridged)**\n\n```text\nowner: train-b-02\n  QuotaReserved: False\n  reason: Misconfigured\n  labs.kueue.dev/tenant=blocked\n```\n\nQuotaReserved=False with Misconfigured. Four of eight remain, enough for one. The selector requires tenant-b but finds blocked."
+        },
+        "repair": {
+          "title": "Restore only the label",
+          "before": "Do not reapply the Job. Compare UID, Pods and usage after repair.",
+          "after": "The original UID has suspend=false. B’s new Pod lands on H100 while A keeps running."
+        }
+      }
+    ],
+    "shortcut": {
+      "2": "**Optional shortcut** · `lab queues` lists routes and pools. Inspect namespace labels separately."
+    }
+  }
 }

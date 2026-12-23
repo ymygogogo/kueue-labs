@@ -1,10 +1,13 @@
-# @native
-kubectl get nodes \
-  -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu,MODEL:.metadata.labels.nvidia\.com/gpu\.product'
-kubectl get pods -n kueue-system -o wide
+# @runtime
+kubectl get ns kueue-system
+kubectl get deploy,pods -n kueue-system -o wide
 kubectl get pods -n kube-system -l app=kwok-controller -o wide
-kubectl get deploy kwok-controller -n kube-system -o wide
-# @compare
-lab nodes
-# @verify
-lab check 1
+kubectl logs -n kueue-system deploy/kueue-controller-manager --tail=10
+# @crds
+kubectl get crd | grep kueue.x-k8s.io
+kubectl api-resources --api-group=kueue.x-k8s.io
+kubectl explain workload.spec.queueName
+# @policy
+kubectl get deploy kueue-controller-manager -n kueue-system -o jsonpath='{.spec.template.spec.serviceAccountName}{"\n"}'
+kubectl get clusterrolebindings -o name | grep kueue
+kubectl get cm kueue-manager-config -n kueue-system -o json | jq -r '.data[]'

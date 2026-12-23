@@ -96,6 +96,13 @@ for index in $(seq 1 "$(jq '.steps|length' "$src/course.json")"); do
     if ((try==2)); then kubectl get events -A; exit 1; fi
   done
   compare_quota
+  # A matching end state alone cannot prove a transient state was reached.
+  while read -r phase; do
+    record="$root/.$phase.json"
+    mv "$record" "$tmp/$phase.json"
+    if (cd "$root" && ./check "$index"); then echo "Missing evidence accepted: $phase"; exit 1; fi
+    mv "$tmp/$phase.json" "$record"
+  done < <(awk '/^lab capture /{print $3}' "$f")
 done
 # The real CNI must stay healthy after virtual node creation.
 lab check environment

@@ -17,11 +17,14 @@ for src in lessons/"${LAB:-}"*; do
     ([.intro,.plan,.finish,.production,.why[],.expected[],.questions[],.body[],.hints[]]|all(.[];type=="string" and length>0)))))' "$src/course.json" >/dev/null
   jq -e '
     . as $c | (.steps|length) as $n |
-    all(["config","interpretation","challenge","native"][];
-      . as $section |
-      (($c.en[$section] // {} | keys) == ($c.zh[$section] // {} | keys)) and
-      all([$c.en[$section],$c.zh[$section]][] | (. // {}) | to_entries[];
-        (.key | tonumber | .>=1 and .<=$n) and (.value|type=="string" and length>0)))' "$src/course.json" >/dev/null
+    ((.zh.shortcut // {} | keys)==(.en.shortcut // {} | keys)) and
+    all([.zh,.en][]; (.hints | keys | sort)==(["environment"]+[range(1;$n+1)|tostring]|sort)) and
+    (.zh.sections|length)==$n and (.en.sections|length)==$n and
+    all(range($n); . as $i |
+      ($c.zh.sections[$i]|keys_unsorted)==($c.en.sections[$i]|keys_unsorted) and
+      all([$c.zh.sections[$i],$c.en.sections[$i]][];
+        length>0 and all(.[]; [.title,.before,.after]|all(.[];type=="string" and length>0))))' "$src/course.json" >/dev/null
+  test "$(find "$src" -name '[0-9]*.sh' | wc -l)" -eq "$(jq '.steps|length' "$src/course.json")"
   for locale in en zh; do
     if [[ $locale == en ]]; then
       d=dist/$slug
@@ -87,11 +90,10 @@ for src in lessons/"${LAB:-}"*; do
       # Compare all executable blocks, excluding inert YAML and examples.
       awk '/^```/{if ($0=="```{{exec}}") printf "%s",body; body=""; next} {body=body $0 "\n"}' "$page" |
         cmp - <(sed '/^# @/d' "$f")
-      awk '/^# @/{section=$2; next}
-        section=="@native" && /kubectl /{native=1}
-        /^lab (gpu|nodes|queues|quota|jobs|workloads|summary|trace)( |$)/ &&
-          (!native || section!="@compare"){exit 1}
-        END{if (!native || section!="@verify") exit 1}' "$f"
+      grep -q '^kubectl ' "$f"
+      test "$(grep -c '^# @' "$f")" -eq "$(grep -c '^```{{exec}}$' "$page")"
+      if grep -Eq '^lab (check|gpu|nodes|queues|quota|jobs|workloads|summary|trace)( |$)' "$f"; then exit 1; fi
+      grep -Fxq "exec /usr/local/bin/lab check $i" "$d/$i/verify.sh"
       for tool in $(awk '/^lab / && $2!="check"{print ($2=="job"?$3:$2)}' "$f"); do
         if [[ -z ${explained[$tool]:-} ]]; then
           desc=$(jq -er --arg key "$tool" --arg l "$locale" '.[$key][$l] | select(length>0)' templates/tools.json)

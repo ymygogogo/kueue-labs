@@ -3,168 +3,245 @@
   "title": "Architecture & Installation",
   "deps": [],
   "steps": [
-    "Locate the real controllers",
-    "Follow a webhook request",
-    "Read the control policy",
-    "Build a minimal path",
-    "Submit outside the queue",
-    "Fill A’s queue",
-    "Repeat without a label in A",
-    "Watch controllers reconcile"
+    "Audit the installation",
+    "Dry-run before onboarding",
+    "Which unlabeled jobs are managed?",
+    "Verify automatic resumption"
+  ],
+  "inline": [
+    "gpu-a100"
+  ],
+  "observe": [
+    1
+  ],
+  "diagram": "API → Webhook → Job\n  → Workload → Admission\n  → Job controller → Pod → Scheduler",
+  "recap": [
+    1,
+    2,
+    3,
+    4
   ],
   "zh": {
-    "title": "安装与架构",
-    "intro": "Job 是谁暂停的？用 20 分钟对照两次未指定队列的提交，追踪 Webhook、控制器和调度器。",
+    "intro": "平台要接管训练任务。用约 25 分钟检查安装、试提交并证明默认入口会改变任务行为。",
+    "finish": "Webhook 处理写请求，控制器持续协调。交付前把 API、服务端点和真实任务分开验收。",
+    "production": "排查顺序：API 发现 → Webhook 服务端点与证书 → 控制器日志、配置与权限 → Workload 状态。",
     "plan": "建议手动安装，查看固定版本的清单。开始时没有租户队列。",
-    "finish": "提交后要查看 API 中保存的 Job。默认队列会改变管理范围。下一章验证不同 GPU 型号如何匹配。",
     "questions": [
-      "未写队列标签的 Job 怎么也会占用配额？",
-      "获得准入后，谁创建 Pod？"
-    ],
-    "steps": [
-      "找到真实控制器",
-      "验证 Webhook 会修改请求",
-      "查看控制器策略和权限",
-      "搭建最小准入路径",
-      "没有默认队列时会怎样？",
-      "用明确指定的队列占满配额",
-      "同样不写标签，换到 A 队",
-      "追踪恢复过程"
+      "为什么试提交没有产生 Workload？",
+      "两个未标记 Job 为什么结果不同？"
     ],
     "body": [
-      "将 Pod 的 NODE 列与节点名对照。两个控制器实际运行在哪台 Worker 上？",
-      "向 API 试提交一个指定队列且 suspend=false 的 Job。查看返回字段，然后查询已保存的 Job。",
-      "找出运行身份、控制策略以及四种 API 的作用域，沿着命名空间请求追踪到集群预算。",
-      "创建两个命名空间，只有 A 拥有 default 入口，指向八卡 A100 队列。",
-      "向 B 提交未写队列标签的四卡 Job。按 UID 查找对应的 Pod 和 Workload。",
-      "A 队明确指定 queue-name=default，申请 8 卡。找出 Workload、准入结果和绑定节点。",
-      "对照 train-default 与 train-plain。两个 Job 都未写队列标签，同样请求 4 卡。查看 A 中实际保存的标签。",
-      "释放 8 卡，观察等待任务的事件和 Pod 所在节点。"
+      "安装命令结束后，平台是否具备管理 Job 的能力？分别从进程、API 和权限收集证据。",
+      "区分写入时发生的修改和保存后的异步协调。",
+      "两个未标记 Job 都请求四卡。先观察 B，再让 A 的显式请求占满预算。",
+      "避免重复提交。让八卡预训练退出并还原各控制器的工作顺序。"
     ],
     "expected": [
-      "真实 Worker 承载两个控制器，另有 8 台模拟 GPU 节点。",
-      "API 返回 true，试提交没有落库。",
-      "LocalQueue 和 Workload 属于命名空间，ResourceFlavor 和 ClusterQueue 属于集群。",
-      "只有 tenant-a/default 存在，对应集群队列已激活。",
-      "Pod 为 Running，没有对应 Workload 和队列，A 用量为 0。",
-      "A 使用 8/8，节点累计已绑定 12 卡。",
-      "API 自动补上 queue-name=default。任务因 WaitingForQuota 暂停，没有 Pod。",
-      "准入成功，暂停解除，Pod 为 Running，队列用量为 4。"
+      "两种控制器都在真实 Worker，核心 API 可发现。",
+      "试提交返回 suspend=true，未保存测试 Job。只有 A 有 default。",
+      "B 的普通任务运行且无对应 Workload。A 的默认任务进入队列等待。",
+      "A 的原默认任务使用 4 卡，B 的普通任务仍在运行。"
     ],
     "why": [
-      "Deployment 将控制器固定在真实节点。KWOK 更新虚拟 Pod 状态，容器镜像不会执行。",
-      "Webhook 可以在存储前修改请求。对比输入与返回值，才能验证实际修改行为。",
-      "CRD 注册 API，RBAC 向服务账号授权，ConfigMap 提供控制策略。",
-      "namespaceSelector 控制集群队列的适用范围，B 没有默认入口。",
-      "当前配置下 B 的任务未被 Kueue 管理，仍会占用节点上的 4 卡。",
-      "多出的 4 卡来自 B 的普通任务。排查容量要同时看节点请求和队列用量。",
-      "此配置下名为 default 的 LocalQueue 触发自动分配。迁移到其他集群时要核实版本和控制策略。",
-      "Kueue 恢复 Job，Job 控制器创建 Pod，调度器执行绑定。事件可能过期，还要核对状态条件。"
+      "Deployment 可用、API 已注册和 Webhook 可调用需要分别验证。",
+      "Webhook 在 API 请求内修改对象。未持久化的 Job 不会触发后续 Workload 协调。",
+      "此结论依赖本实验的默认队列行为和控制器配置。生产集群还需核对无标签 Job 的管理策略。",
+      "Kueue 恢复 Job，Job Controller 创建 Pod，调度器绑定节点，KWOK 上报模拟状态。"
     ],
     "hints": {
       "environment": "用 lab inventory、lab logs 和 lab status 检查环境。先处理冲突再重试。",
-      "1": "先用 `kubectl describe deploy -n kueue-system kueue-controller-manager` 查 nodeSelector，再用 `kubectl describe pods -n kueue-system` 看事件。",
-      "2": "用 `kubectl get endpointslices -n kueue-system -o yaml` 查就绪地址，再核对 Webhook 规则和选择器。",
-      "3": "用 `kubectl get crd workloads.kueue.x-k8s.io` 查注册状态。遇到 Forbidden 时用 `kubectl auth can-i get crd` 核实权限。",
-      "4": "用 kubectl describe localqueue default -n tenant-a 查看关联。",
-      "5": "检查 B 是否意外创建了 default 队列，或 Job 是否带队列标签。",
-      "6": "用 `kubectl get jobs -A --show-labels` 排查绕过队列的任务。",
-      "7": "对照提交清单和 kubectl get job train-default -n tenant-a -o yaml。",
-      "8": "用 kubectl describe workloads -n tenant-a 复核条件。"
+      "1": "缺 API 时先查 CRD 的 Established。Pod 重启时查看 logs --previous。",
+      "2": "检查 webhook 服务选择器、EndpointSlice 的 ready 和证书错误。",
+      "3": "若 B 也出现 Workload，先查 tenant-b 的 default 和管理策略。",
+      "4": "若已准入但没有 Pod，查看 Job 事件、suspend 和控制器日志。"
     },
-    "interpretation": {
-      "2": "输入先显式改成 suspend=false，服务端返回 true。只看 Webhook 端点或原本就暂停的 Job 都无法证明发生了修改。",
-      "3": "看 NAMESPACED 决定是否传 -n。将 ServiceAccount 与绑定的 subjects、roleRef 对照。只看绑定名称无法证明权限。",
-      "5": "对照 Job UID 与 Workload 的 owner。B 没有 default LQ，当前策略下这份无标签任务绕过队列核算。",
-      "8": "核对 Pod Succeeded → Job Complete → Workload Finished → 配额释放。Pod 可能很快消失，无需抓住标签瞬间。不要在生产集群批量修改 Pod 标签。",
-      "7": "输出节选\n\n```text\nkueue.x-k8s.io/queue-name=default\nsuspend: true\n```"
+    "sections": [
+      {
+        "runtime": {
+          "title": "控制器在哪里？",
+          "before": "核对 Namespace、部署副本和 Pod 的 NODE。",
+          "after": "两个控制器都应 Ready，节点名不以 gpu- 开头。日志用于找协调错误，空日志不能证明健康。"
+        },
+        "crds": {
+          "title": "API 能否识别资源？",
+          "before": "分别看 CRD 定义和服务端提供的资源。",
+          "after": "**预期字段示意（节选）**\n\n```text\nRESOURCE        NAMESPACED\nclusterqueues   false\nlocalqueues     true\nworkloads       true\n```\n\n看 NAMESPACED 列。ClusterQueue、ResourceFlavor 属于集群，LocalQueue、Workload 属于 Namespace。queueName 在本实验指向本地入口。"
+        },
+        "policy": {
+          "title": "谁在协调，按什么策略？",
+          "before": "找 Deployment 使用的服务账号、RBAC 绑定和集成配置。",
+          "after": "检查 integrations 中的 batch/job。绑定名只提供线索，若日志报 Forbidden，应检查具体 binding 的 subjects 与 roleRef。"
+        }
+      },
+      {
+        "backend": {
+          "title": "从规则追到后端",
+          "before": "Mutating 可以修改对象，Validating 可拒绝违规配置。检查规则、Service 和后端地址。",
+          "after": "检查 Job 规则的 operations 和 service.name，沿 Service 找非空的 EndpointSlice 地址。"
+        },
+        "dry": {
+          "title": "相同输入，两种试提交",
+          "before": "删除清单中的 Namespace 并把 suspend 设为 false，保留 queue-name。分别让客户端和服务端返回结果。",
+          "after": "**预期字段示意（节选）**\n\n```text\nfalse\ntrue\n```\n\n依次得到 false、true。default 中没有新增 train-a-01。此验证不需要实际运行容器。"
+        },
+        "path": {
+          "title": "只给 A 接入 Kueue",
+          "before": "两队都有 Namespace，A 独有 A100 八卡池与 default 入口。依次创建依赖。",
+          "after": "tenant-a/default → tenant-a-cq → gpu-a100。B 没有 LocalQueue，留作下一页的控制组。"
+        }
+      },
+      {
+        "plain": {
+          "title": "B 没有默认入口",
+          "before": "先读无标签 Job，再查询服务端保存的标签、Pod 和 Workload。",
+          "after": "没有 queue-name，也没有归属该 Job 的 Workload。它使用节点容量，但不计入 A 的额度。"
+        },
+        "full": {
+          "title": "启动八卡预训练",
+          "before": "先让 train-a-01 占满 A 队。active=1 表示 Job 已有活动 Pod，继续核对节点绑定。",
+          "after": "找 Admitted、Pod 的 NODE、gpu-a100 的 total=8。Pod 刚创建时可能还没有 NODE，重查 Pod 即可。"
+        },
+        "default": {
+          "title": "A 有默认入口",
+          "before": "再交一份无标签四卡任务，比较提交文件与保存后的 Job。",
+          "after": "**预期字段示意（节选）**\n\n```text\ntrain-default\n  queue-name: default\n  QuotaReserved: False\n  reason: WaitingForQuota\n```\n\nA 的 queue-name 被补为 default，train-default 等待配额。即使文件中 suspend=false，服务端也可修改。"
+        }
+      },
+      {
+        "before": {
+          "title": "保存现场",
+          "before": "先核对暂停任务身份和额度。",
+          "after": "记下 train-default 的 UID。当前预留 8，pendingWorkloads=1。"
+        },
+        "release": {
+          "title": "仅结束占用者",
+          "before": "等待原微调 Job 恢复，再检查 UID 和条件。",
+          "after": "原 UID 恢复，Admitted=True，Job 不再暂停。"
+        },
+        "result": {
+          "title": "从事件还原路径",
+          "before": "按时间阅读事件，再确认两队 Pod 和 A 的用量。",
+          "after": "**预期字段示意（节选）**\n\n```text\nSuccessfulCreate  job/train-default\nScheduled         pod/train-default-<id>\n```\n\n找 SuccessfulCreate 与 Scheduled。事件可能过期，用 Pod 的 NODE 和队列 total=4 复核。\n\n```text\nAPI Server → Webhook → Job\n  → Kueue → Workload → Admission\n  → Job resumed → Pod → Scheduler\n  → KWOK\n```"
+        }
+      }
+    ],
+    "shortcut": {
+      "2": "**可选捷径** · `lab queues` 汇总集群级和命名空间队列。"
     },
-    "config": {
-      "3": "分开核对命名空间管理范围、default 队列自动填充和 `manageJobsWithoutQueueName`。结合当前版本检查挂载配置与默认值，配置文件省略某项不意味着关闭。",
-      "7": "两份源清单都没写 queue-name。比较保存后的标签。本实验变更了命名空间和可用入口，全局策略保持不变。",
-      "8": "先核对 Stage 选择器。`simulation=gpu-job` 和 `action=complete` 必须同时匹配。运行中的 Pod 初始为 hold。命令只改现有 Pod，保留 Job 模板。KWOK 模拟 Succeeded，不执行 sleep。真实训练由进程退出、kubelet 上报状态。"
-    },
-    "challenge": {
-      "8": "**独立排障** · 备份 Job 突然排队。修改控制器之前，先查哪个实际标签和哪项命名空间策略？"
-    },
-    "production": "## 生产环境怎么查\n\n先查 `kubectl get job -n tenant-a train-default -o yaml`，再查 `kubectl get cm -n kueue-system kueue-manager-config -o yaml`。把维护命名空间纳入管理前核对作用范围、集成、默认填充和无队列策略。"
+    "title": "安装与架构",
+    "steps": [
+      "验收安装清单",
+      "先试提交，再开放入口",
+      "未写队列标签，谁会被接管？",
+      "验证接管后的自动恢复"
+    ]
   },
   "en": {
-    "intro": "Who suspends a Job? Compare two unlabeled submissions in 20 minutes and trace the webhook, controller and scheduler.",
+    "intro": "Onboard training jobs in about 25 minutes. Audit installation, dry-run admission and test default queue behavior.",
+    "finish": "Webhooks handle writes and controllers reconcile state. Test discovery, endpoints and a real submission separately.",
+    "production": "Inspect discovery, webhook endpoints and certificates, controller logs, configuration and permissions, then Workload status.",
     "plan": "Use manual setup to inspect the pinned manifests. Start with no tenant queues.",
-    "finish": "Check the stored Job as well as the submitted YAML. Defaulting can change whether Kueue manages it. Next, explore GPU selection.",
     "questions": [
-      "How could an unlabeled Job consume quota?",
-      "Which controller creates Pods after admission?"
+      "Why does the dry run leave no Workload?",
+      "Why do the unlabeled jobs differ?"
     ],
     "body": [
-      "Compare Pod NODE with Node names. Which worker actually runs both controllers?",
-      "Send an explicitly queued Job with suspend=false through a server dry run. Read the returned field and list Jobs.",
-      "Find the service account, policy and the scope of four core APIs. Follow a namespace request into a shared budget.",
-      "Create two namespaces but give only A a default LocalQueue. Route it to an eight-GPU A100 queue.",
-      "Send an unlabeled four-GPU Job to B. Look for a Pod and a Workload with this owner UID.",
-      "Use queue-name=default for A’s eight-GPU Job. Find its Workload, admission and bound node.",
-      "Compare train-default with train-plain. Both omit the queue label and request four GPUs. Read the stored labels in A.",
-      "Release eight GPUs. Follow the events for the waiting Job and inspect the Pod node."
+      "Can the platform manage Jobs after installation? Inspect processes, APIs and permissions.",
+      "Separate admission-time mutations from later reconciliation.",
+      "Both unlabeled jobs need four cards. Observe B first, then fill A with an explicit request.",
+      "Avoid duplicate submissions. Finish pretraining and reconstruct controller responsibilities."
     ],
     "expected": [
-      "The real worker hosts Kueue and KWOK. Eight nodes advertise simulated GPUs.",
-      "The API returns true. The dry run creates no Job.",
-      "LocalQueue and Workload are namespaced. ResourceFlavor and ClusterQueue are cluster scoped.",
-      "Only tenant-a/default exists. Its ClusterQueue is active.",
-      "Pod Running · workload=- · queue=- · A uses zero.",
-      "A uses 8/8 while the nodes have 12 requested GPUs in total.",
-      "The API adds queue-name=default. WaitingForQuota · suspended=true · no Pod.",
-      "Admitted=True · suspended=false · Pod Running · queue usage 4."
+      "Both controllers run on the real worker and core APIs are discoverable.",
+      "The dry run returns suspend=true without saving the Job. Only A has default.",
+      "B runs without a Workload. A’s defaulted job waits.",
+      "A’s original defaulted job uses four cards while B continues running."
     ],
     "why": [
-      "The Deployments pin controllers to real hardware. KWOK updates virtual Pod status without executing the image.",
-      "Admission webhooks can change the request before storage. A ready endpoint alone cannot prove mutation works.",
-      "CRDs register APIs. RBAC grants the service account access. A ConfigMap supplies controller settings.",
-      "The namespace selector gates access to the ClusterQueue. B has no default entry point.",
-      "With this release and policy, B’s Job is outside Kueue. It still consumes four node GPUs.",
-      "The extra four are B’s ordinary Job. Node demand can exceed Kueue usage.",
-      "In this configuration the LocalQueue named default opts the namespace into automatic assignment. Inspect policy before generalizing to another cluster.",
-      "Kueue resumes the Job. The Job controller creates a Pod and kube-scheduler binds it. Events may expire, so verify conditions too."
+      "Deployment availability, API registration and webhook reachability require separate evidence.",
+      "The webhook mutates the API request. A nonpersisted Job does not trigger subsequent Workload reconciliation.",
+      "These results depend on this defaulting policy and controller configuration. Inspect unqueued Job policy in production.",
+      "Kueue resumes the Job, the Job controller creates a Pod, the scheduler binds it and KWOK reports simulated status."
     ],
     "hints": {
       "environment": "Check lab inventory, lab logs and lab status. Resolve conflicts before retrying.",
-      "1": "Check nodeSelector and Pod events with `kubectl describe deploy -n kueue-system kueue-controller-manager` and `kubectl describe pods -n kueue-system`.",
-      "2": "Check ready addresses with `kubectl get endpointslices -n kueue-system -o yaml`, then inspect webhook rules and selectors.",
-      "3": "Use `kubectl get crd workloads.kueue.x-k8s.io`. If Forbidden, check access with `kubectl auth can-i get crd`.",
-      "4": "Inspect kubectl describe localqueue default -n tenant-a.",
-      "5": "Check for an unexpected default LocalQueue or a queue label.",
-      "6": "Inspect `kubectl get jobs -A --show-labels` for Jobs running outside these queues.",
-      "7": "Compare the submitted YAML with kubectl get job train-default -n tenant-a -o yaml.",
-      "8": "Inspect kubectl describe workloads -n tenant-a."
+      "1": "For missing APIs inspect CRD Established. Use logs --previous on restart.",
+      "2": "Inspect service selectors, EndpointSlice readiness and certificate errors.",
+      "3": "If B has a Workload, check its default queue and policy.",
+      "4": "If admitted without Pods, inspect Job events, suspend and controller logs."
     },
-    "interpretation": {
-      "2": "The input explicitly changes suspend to false. The server returns true. The endpoint alone cannot prove mutation. A Job already submitted suspended would not prove it either.",
-      "3": "NAMESPACED tells you when to pass -n. Follow the ServiceAccount into binding subjects and roleRef. A binding name alone cannot prove permission.",
-      "5": "Match the Job UID against Workload owners. B has no default LQ and its unlabeled Job runs outside queue accounting in this configuration.",
-      "8": "Verify Pod Succeeded → Job Complete → Workload Finished → quota release. The Pod may disappear before you see its updated label. Never bulk-label production Pods.",
-      "7": "Selected fields\n\n```text\nkueue.x-k8s.io/queue-name=default\nsuspend: true\n```"
-    },
-    "config": {
-      "3": "Separate namespace scope, default queue assignment and `manageJobsWithoutQueueName`. Inspect the mounted configuration and API defaults for this version. An omitted field may use a default.",
-      "7": "Both source manifests omit queue-name. Compare the persisted labels. This test changes the namespace and available LQ, leaving global policy untouched.",
-      "8": "Read the Stage selector first. `simulation=gpu-job` and `action=complete` must both match. A running Pod starts with hold. The command changes the live Pod, leaving the Job template intact. KWOK simulates Succeeded without executing sleep. In production the process exits and kubelet reports status."
-    },
-    "challenge": {
-      "8": "**Try it yourself** · A backup Job suddenly waits. Which stored label and namespace policy would you inspect before changing the controller?"
-    },
-    "production": "## On a real cluster\n\nInspect `kubectl get job -n tenant-a train-default -o yaml`, then `kubectl get cm -n kueue-system kueue-manager-config -o yaml`. Check namespace selection, integrations, queue defaulting and the unlabelled Job policy before including maintenance namespaces."
-  },
-  "diagram": "Job → Webhook → Workload\nLocalQueue → ClusterQueue → Flavor\nAdmitted → Job controller → Pod\nkube-scheduler → Node",
-  "recap": [
-    2,
-    5,
-    7,
-    8
-  ],
-  "observe": [
-    1,
-    2,
-    3
-  ]
+    "sections": [
+      {
+        "runtime": {
+          "title": "Where are the controllers?",
+          "before": "Inspect namespace, replicas and Pod NODE.",
+          "after": "Both controllers should be Ready off the gpu- nodes. Check logs for reconciliation errors. Silence alone proves little."
+        },
+        "crds": {
+          "title": "Are the APIs registered?",
+          "before": "Compare CRD definitions with discovery.",
+          "after": "**Expected fields (abridged)**\n\n```text\nRESOURCE        NAMESPACED\nclusterqueues   false\nlocalqueues     true\nworkloads       true\n```\n\nRead NAMESPACED. ClusterQueue and ResourceFlavor are cluster scoped. LocalQueue and Workload are namespaced. Here queueName references the local entry."
+        },
+        "policy": {
+          "title": "Who reconciles and under which policy?",
+          "before": "Identify the service account, RBAC bindings and integration config.",
+          "after": "Look for batch/job under integrations. Binding names are clues. On Forbidden inspect subjects and roleRef on the actual binding."
+        }
+      },
+      {
+        "backend": {
+          "title": "Trace the webhook backend",
+          "before": "Mutating hooks can change objects and validating hooks can reject them. Inspect rules, services and backend addresses.",
+          "after": "Read operations and service.name for Jobs. Follow the Service to populated EndpointSlice addresses."
+        },
+        "dry": {
+          "title": "Two dry runs, identical input",
+          "before": "Remove the namespace and set suspend=false while retaining queue-name. Compare local and server results.",
+          "after": "**Expected fields (abridged)**\n\n```text\nfalse\ntrue\n```\n\nExpect false then true. No train-a-01 is saved in default. This test needs no running container."
+        },
+        "path": {
+          "title": "Enroll only A",
+          "before": "Give both teams namespaces but only A an eight-A100 pool and default queue. Create dependencies in order.",
+          "after": "Follow tenant-a/default → tenant-a-cq → gpu-a100. B has no LocalQueue and serves as a control."
+        }
+      },
+      {
+        "plain": {
+          "title": "B has no default route",
+          "before": "Read the unlabeled Job and inspect saved labels, Pod and Workload.",
+          "after": "There is no queue-name or owned Workload. It consumes node capacity outside A’s budget."
+        },
+        "full": {
+          "title": "Start eight-card pretraining",
+          "before": "Fill A with train-a-01. active=1 means an active Pod exists. Check binding separately.",
+          "after": "Find admission, a Pod NODE and total=8 on gpu-a100. A new Pod may still lack a NODE. Repeat the Pod query."
+        },
+        "default": {
+          "title": "A has a default route",
+          "before": "Submit another unlabeled four-card job. Compare its file with the stored Job.",
+          "after": "**Expected fields (abridged)**\n\n```text\ntrain-default\n  queue-name: default\n  QuotaReserved: False\n  reason: WaitingForQuota\n```\n\nA gains queue-name=default. train-default waits for quota. The server can override suspend=false."
+        }
+      },
+      {
+        "before": {
+          "title": "Inspect the incident",
+          "before": "Read the suspended identity and quota.",
+          "after": "Note train-default’s UID. Eight are reserved with one pending Workload."
+        },
+        "release": {
+          "title": "Finish only the incumbent",
+          "before": "Wait for the original fine-tune to resume and inspect identity and conditions.",
+          "after": "The same UID is active with Admitted=True and suspend=false."
+        },
+        "result": {
+          "title": "Reconstruct the path",
+          "before": "Read events in time order, then check both teams and A’s usage.",
+          "after": "**Expected fields (abridged)**\n\n```text\nSuccessfulCreate  job/train-default\nScheduled         pod/train-default-<id>\n```\n\nLook for SuccessfulCreate and Scheduled. Events expire. Verify Pod NODE and queue total=4.\n\n```text\nAPI Server → Webhook → Job\n  → Kueue → Workload → Admission\n  → Job resumed → Pod → Scheduler\n  → KWOK\n```"
+        }
+      }
+    ],
+    "shortcut": {
+      "2": "**Optional shortcut** · `lab queues` lists both cluster and namespaced queues."
+    }
+  }
 }

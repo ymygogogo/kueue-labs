@@ -2,7 +2,7 @@
 
 <p align="center"><strong>中文</strong> | <a href="./README.md">English</a></p>
 
-> 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 10～25 分钟，无需自备集群。
+> 在浏览器里用 64 张模拟 GPU 练习 Kueue 排队、准入和配额管理。每章独立，约 20～30 分钟，无需自备集群。
 
 [在 Killercoda 查看全部课程](https://killercoda.com/kueue)
 
@@ -25,7 +25,7 @@
 
 ## 离开实验工具也能查账
 
-每章先运行原生查询、读字段，再用 `lab` 对照。以下示例适用于 00 第三步。先核对当前上下文并按实际集群替换名称。
+六章共 21 个业务实验页。按工单逐层使用 kubectl 收集证据，快捷汇总按需使用。以下示例适用于 00 第二页。先核对当前上下文并按实际集群替换名称。
 
 ```bash
 kubectl config current-context
@@ -67,7 +67,7 @@ flowchart LR
 1. `lab plan --full` 下载并核验官方清单，对照集群列出缺失对象。该操作不写入 Kubernetes。
 2. 选择 `lab install` 或跟随页面逐步下载、检查、应用清单。手动安装一半可切换到一键安装。也可按顺序运行 `lab install kwok`、`lab install stages`、`lab install nodes`、`lab install kueue` 和 `lab install deps`。遇到版本冲突先检查 `lab version`，不要覆盖其他环境。
 3. `lab inventory --system` 查看系统对象，`--crds` 查看 CRD，`--lab` 查看章节依赖和租户任务，`--json` 输出结构化结果。来源按清单、队列标签和 OwnerReference 分类，不能证明操作人身份。`lab status` 查看配额与健康，`lab inspect controller|config|crds|webhook|queues` 每次选一个子命令。
-4. 点击 CHECK 或运行 `lab check environment`。练习按顺序执行，使用 `lab check 1`、`lab hint 1` 诊断第一步。观察类步骤检查可观察的集群状态，无法判断学员是否阅读过输出。不要提前执行下一步改变状态。
+4. 每页按顺序操作后点一次 **CHECK**。诊断时可运行 `lab hint 1` 和 `lab check 1`。纯观察页只核对现场。遇到 `lab capture` 时等它记录瞬时状态再继续，否则最后无法证明中间步骤。
 5. 不同语言版本之间不共享实验进度。安装失败查看 `lab logs` 或 `/var/log/kueue-labs/install.log`，修复后 `lab retry` 重跑最近一次一键安装。手动命令出错请在终端核对错误并重跑该步骤。
 
 ## 构建与测试

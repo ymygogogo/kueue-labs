@@ -120,7 +120,28 @@ plain(){
     jq -e --arg id "$uid" 'any(.items[];.status.phase=="Running" and (.spec.nodeName|startswith("gpu-")) and
       any(.metadata.ownerReferences[]?;.controller and .uid==$id))' >/dev/null
 }
-case "$(jq -r .id course.json)/$1" in
+# The CLI persists stdout only after all assertions for a transient state pass.
+# Recompute identity at CHECK time, even when quota has since changed.
+identity(){
+  local phase=$1 tenant=a queue ids
+  shift
+  if [[ $phase == blocked ]]; then tenant=b; fi
+  queue=$(get clusterqueue "tenant-$tenant-cq" | jq -er '.metadata.uid')
+  ids=$(get jobs -n "tenant-$tenant" | jq -cer --args '
+    .items as $items | [$ARGS.positional[] as $n |
+      $items[] | select(.metadata.name==$n) | .metadata.uid] |
+    select(length==($ARGS.positional|length) and all(.[];type=="string" and length>0))' "$@")
+  jq -cn --arg lab "$chapter" --arg phase "$phase" --arg queue "$queue" --argjson jobs "$ids" \
+    '{lab:$lab,phase:$phase,queue:$queue,jobs:$jobs}'
+}
+evidence(){
+  local stamp
+  stamp=$(identity "$@")
+  [[ -n $stamp && -s ".$1.json" && $(cat ".$1.json") == "$stamp" ]] ||
+    { echo "Missing or stale evidence: $1. Revisit the corresponding operation." >&2; exit 1; }
+}
+chapter=$(jq -er .id course.json)
+case "$chapter/$1" in
   */environment)
     real_nodes
     kwok_ready
@@ -139,55 +160,38 @@ case "$(jq -r .id course.json)/$1" in
       esac
     done < <(jq -r '.deps[]' course.json);;
 
-  00/1) lq a; lq b; cq a 8 a100; cq b 8 a100; usage 0; usage 0 b; gpu_ready;;
-  00/2) job a train-a-01 running 8; usage 8; usage 0 b; free_gpus 56;;
-  00/3) free_gpus 56; job a train-a-01 running 8; same a train-a-02; job a train-a-02 WaitingForQuota 4; usage 8;;
-  00/4) job a train-a-01 running 8; job a train-a-02 WaitingForQuota 4; job b train-b-01 running 4; usage 8; usage 4 b; free_gpus 52;;
-  00/5) job a train-a-01 complete 8; job b train-b-01 running 4;;
-  00/6) free_gpus 56; same a train-a-02; job a train-a-01 complete 8; job a train-a-02 running 4; job b train-b-01 running 4; usage 4; usage 4 b;;
-  00/7) job a train-a-01 complete 8; same a train-a-02; job a train-a-02 complete 4; job b train-b-01 complete 4; usage 0; usage 0 b; free_gpus 64;;
-  01/1) real_nodes; gpu_ready; kwok_ready; ./lab check core;;
-  01/2) ./lab check webhook;;
-  01/3) ./lab check core; get configmaps -n kueue-system | testjson 'any(.items[];.data["controller_manager_config.yaml"]!=null)';;
-  01/4) ns a; ns b; flavor a100; cq a 8 a100; lq a; absent localqueue default tenant-b;;
-  01/5) plain; usage 0;;
-  01/6) plain; job a train-a-01 running 8; usage 8; free_gpus 52;;
-  01/7) plain; same a train-default; job a train-default WaitingForQuota 4; usage 8;;
-  01/8) same a train-default; job a train-a-01 complete 8; job a train-default running 4; usage 4;;
-  02/1) gpu_ready;;
-  02/2) flavor a100;;
-  02/3) flavor a100; flavor h100;;
-  02/4) cq a 16 a100,h100; lq a; dual 0 0;;
-  02/5) job a train-a100 running 2; job a train-h100 running 2 h100; dual 2 2;;
-  02/6) job a train-auto running 2; dual 4 2;;
-  02/7) job a train-invalid NoMatchingFlavor 2; dual 4 2;;
-  02/8) absent job train-invalid tenant-a; job a train-corrected running 2; dual 6 2;;
-  02/9) job a train-large pending 9; dual 15 2; free_gpus 56;;
-  03/1) cq a 8 a100;;
-  03/2) lq a; usage 0;;
-  03/3) job a train-six running 6; usage 6;;
-  03/4) same a train-a-02; job a train-a-02 WaitingForQuota 4; job a train-six running 6; usage 6;;
-  03/5) cq a 8 a100; job a train-six running 6; same a train-a-02; job a train-a-02 WaitingForQuota 4; usage 6;;
-  03/6) cq a 16 a100; same a train-a-02; job a train-six running 6; job a train-a-02 running 4; usage 10;;
-  03/7) job a train-six complete 6; job a train-a-02 running 4; usage 4;;
-  03/8) cq a 8 a100; same a train-a-02; job a train-a-02 running 4; usage 4;;
-  04/1) ns a; ns b;;
-  04/2) lq a; absent localqueue default tenant-b;;
-  04/3) lq a; lq b;;
-  04/4) job a train-a-02 running 4; job b train-b-01 running 4 h100; usage 4; usage 4 b h100;;
-  04/5) blocked; usage 4; usage 4 b h100; job b train-b-01 running 4 h100; job a train-a-02 running 4;;
-  04/6) blocked; same b train-b-02; job b train-b-02 Misconfigured 1; job b train-b-01 running 4 h100; usage 4 b h100;;
-  04/7) blocked; cq b 8 h100; job b train-b-02 Misconfigured 1;;
-  04/8) ns b; same b train-b-02; job b train-b-02 running 1 h100; job b train-b-01 running 4 h100; job a train-a-02 running 4; usage 5 b h100; usage 4;;
-  05/1) lq a; cq a 8 a100; usage 0;;
-  05/2) job a train-a-01 running 8; usage 8;;
-  05/3) same a train-a-02; job a train-a-02 WaitingForQuota 4; usage 8;;
-  05/4) same a train-a-02; job a train-a-02 WaitingForQuota 4;;
-  05/5) lq a; cq a 8 a100; job a train-a-01 running 8; job a train-a-02 WaitingForQuota 4; usage 8;;
-  05/6) job a train-a-01 complete 8;;
-  05/7) same a train-a-02; job a train-a-02 admitted 4; usage 4;;
-  05/8) same a train-a-02; job a train-a-02 admitted 4; get job train-a-02 -n tenant-a | testjson '.spec.template.spec.nodeSelector["nvidia.com/gpu.product"]=="NVIDIA-A100"';;
-  05/9) same a train-a-02; job a train-a-02 running 4; usage 4;;
-  05/10) same a train-a-02; job a train-a-01 complete 8; job a train-a-02 complete 4; usage 0; free_gpus 64;;
+  00/1) lq a; lq b; cq a 8 a100; cq b 8 a100; job a train-a-01 running 8; usage 8; usage 0 b; free_gpus 56;;
+  00/2) job a train-a-01 running 8; same a train-a-02; job a train-a-02 WaitingForQuota 4; job b train-b-01 running 4; usage 8; usage 4 b; free_gpus 52;;
+  00/resumed) job a train-a-01 complete 8; same a train-a-02; job a train-a-02 running 4; job b train-b-01 running 4; usage 4; usage 4 b; free_gpus 56
+    identity resumed train-a-01 train-a-02;;
+  00/3) evidence resumed train-a-01 train-a-02; job a train-a-01 complete 8; same a train-a-02; job a train-a-02 complete 4; job b train-b-01 complete 4; usage 0; usage 0 b; free_gpus 64;;
+  01/1) real_nodes; gpu_ready; kwok_ready; ./lab check core; get configmaps -n kueue-system | testjson 'any(.items[];.data["controller_manager_config.yaml"]!=null)';;
+  01/2) ./lab check webhook; ns a; ns b; flavor a100; cq a 8 a100; lq a; absent localqueue default tenant-b;;
+  01/3) plain; job a train-a-01 running 8; same a train-default; job a train-default WaitingForQuota 4; usage 8; free_gpus 52;;
+  01/4) plain; same a train-default; job a train-a-01 complete 8; job a train-default running 4; usage 4;;
+  02/1) gpu_ready; flavor a100; flavor h100; cq a 16 a100,h100; lq a; dual 0 0;;
+  02/2) job a train-a100 running 2; job a train-h100 running 2 h100; job a train-auto running 2; dual 4 2;;
+  02/invalid) job a train-invalid NoMatchingFlavor 2; dual 4 2; identity invalid train-auto train-a100 train-h100;;
+  02/3) evidence invalid train-auto train-a100 train-h100; absent job train-invalid tenant-a; job a train-corrected running 2; dual 6 2;;
+  02/4) job a train-large pending 9; dual 15 2; free_gpus 56;;
+  03/1) cq a 8 a100; lq a; usage 0;;
+  03/2) cq a 8 a100; job a train-six running 6; same a train-a-02; job a train-a-02 WaitingForQuota 4; usage 6;;
+  03/expanded) cq a 16 a100; same a train-a-02; job a train-six running 6; job a train-a-02 running 4; usage 10
+    identity expanded train-six train-a-02;;
+  03/released) evidence expanded train-six train-a-02; cq a 16 a100; job a train-six complete 6; job a train-a-02 running 4; usage 4
+    identity released train-six train-a-02;;
+  03/3) evidence expanded train-six train-a-02; evidence released train-six train-a-02
+    cq a 8 a100; same a train-a-02; job a train-six complete 6; job a train-a-02 running 4; usage 4;;
+  04/1) ns a; ns b; lq a; lq b; cq a 8 a100; cq b 8 h100;;
+  04/2) job a train-a-02 running 4; job b train-b-01 running 4 h100; usage 4; usage 4 b h100;;
+  04/blocked) blocked; cq b 8 h100; same b train-b-02; job b train-b-02 Misconfigured 1; job b train-b-01 running 4 h100; usage 4 b h100; usage 4
+    identity blocked train-b-01 train-b-02;;
+  04/3) evidence blocked train-b-01 train-b-02; ns b; same b train-b-02; job b train-b-02 running 1 h100; job b train-b-01 running 4 h100; job a train-a-02 running 4; usage 5 b h100; usage 4;;
+  05/1|05/2) lq a; cq a 8 a100; job a train-a-01 running 8; same a train-a-02; job a train-a-02 WaitingForQuota 4; usage 8;;
+  05/3) same a train-a-02; job a train-a-01 complete 8; job a train-a-02 running 4; usage 4
+    get job train-a-02 -n tenant-a | testjson '.spec.template.spec.nodeSelector["nvidia.com/gpu.product"]=="NVIDIA-A100"';;
+  05/4) same a train-a-02; job a train-a-01 complete 8; job a train-a-02 complete 4; usage 0; free_gpus 64
+    get pods -n tenant-a -l "batch.kubernetes.io/controller-uid=$(cat tenant-a-train-a-02.uid)" |
+      testjson '.items|length==1 and .[0].status.phase=="Succeeded"';;
   *) exit 2;;
 esac

@@ -219,6 +219,17 @@ case ${1:-help} in
          job_table trace "$2" "$4"; quota_table | table_view;;
   summary) summary;;
   queues) k get clusterqueues,localqueues -A;;
+  capture)
+    [[ $# == 2 && $2 =~ ^(expanded|released|invalid|blocked|resumed)$ ]] || exit 2
+    tmp=$(mktemp .capture.XXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    # Each retry gets a clean file. Never preserve output from a failed assertion.
+    snapshot(){ ./check "$1" > "$tmp"; }
+    waitfor 60 snapshot "$2"
+    jq -e --arg phase "$2" '.phase==$phase' "$tmp" >/dev/null
+    if [[ -e .$2.json ]]; then cmp "$tmp" ".$2.json"
+    else mv "$tmp" ".$2.json"; fi
+    echo "[ OK ] Recorded $2";;
   remember)
     [[ $# == 4 && $3 == -n && $4 =~ ^tenant-[ab]$ && $2 =~ ^[a-z0-9-]+$ ]]
     uid=$(k -n "$4" get job "$2" -o json | jq -er .metadata.uid)
@@ -263,7 +274,8 @@ case ${1:-help} in
     esac;;
   hint) jq -r --arg s "${2:-environment}" '.en.hints[$s]//.en.plan' course.json;;
   *) echo 'Installation and diagnostics'
-     echo 'lab explain quota|gpu|nodes|queues|jobs|workloads|trace|summary|remember|complete|check'
+     echo 'lab explain quota|gpu|nodes|queues|jobs|workloads|trace|summary|capture|remember|complete|check'
+     echo 'lab capture expanded|released|invalid|blocked|resumed (use only at the indicated transition)'
      echo 'lab nodes | gpu | jobs | workloads | quota | summary | trace JOB -n NAMESPACE | queues | job complete NAME -n NAMESPACE | inspect kwok|stages'
      echo 'lab plan [--full] | install [kwok|stages|nodes|kueue|deps] | retry | logs | inventory [--system|--lab|--crds|--json] | status | version | inspect controller|webhook|crds|config|queues | check environment|N | hint N';;
 esac

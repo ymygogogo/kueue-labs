@@ -158,8 +158,17 @@ gpu_table(){
 }
 complete(){
   [[ $# == 4 && $1 == complete && $3 == -n && $4 =~ ^tenant-[ab]$ && $2 =~ ^[a-z0-9-]+$ ]]
-  local uid rows pod node rv
-  uid=$(k -n "$4" get job "$2" -o json | jq -er 'select(.spec.template.metadata.labels["labs.kueue.dev/simulation"]=="gpu-job")|.metadata.uid')
+  local uid rows pod node rv job_data
+  job_data=$(k -n "$4" get job "$2" -o json)
+  uid=$(jq -er 'select(.spec.template.metadata.labels["labs.kueue.dev/simulation"]=="gpu-job")|.metadata.uid' <<<"$job_data")
+  if [[ -s "$4-$2.uid" && $(cat "$4-$2.uid") != "$uid" ]]; then
+    echo "[FAIL] Job was replaced" >&2
+    return 1
+  fi
+  if jq -e 'any(.status.conditions[]?; .type=="Complete" and .status=="True")' <<<"$job_data" >/dev/null; then
+    echo "[ OK ] Already complete: $2"
+    return 0
+  fi
   rows=$(k -n "$4" get pods -l "batch.kubernetes.io/controller-uid=$uid" -o json | jq -er --arg uid "$uid" '
     [.items[]|select(.status.phase=="Running" and .metadata.deletionTimestamp==null and
       any(.metadata.ownerReferences[]?;.controller and .kind=="Job" and .uid==$uid) and

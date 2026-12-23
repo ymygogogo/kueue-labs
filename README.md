@@ -2,7 +2,7 @@
 
 <p align="center"><a href="./README.zh-CN.md">中文</a> | <strong>English</strong></p>
 
-> Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 10–25 minutes. Killercoda provides the cluster.
+> Practice Kueue admission, queueing and quota management with 64 simulated GPUs in your browser. Each standalone lab takes 20–30 minutes. Killercoda provides the cluster.
 
 [Browse all labs on Killercoda](https://killercoda.com/kueue)
 
@@ -25,7 +25,7 @@ Follow 00 → 05 using the same topology, tenant names and Job conventions. Each
 
 ## Investigate without lab
 
-Read the native fields before checking the lab summary. Try these reads after step 3 of lab 00. Check your context and replace the sample names on another cluster.
+Investigate real tasks with kubectl across 21 exercise pages. Shortcuts are optional. Try these queries on page 2 of lab 00. Check your context and adapt names to your cluster.
 
 ```bash
 kubectl config current-context
@@ -67,7 +67,7 @@ The background script stages the CLI, manifests and lesson resources in `/opt/ku
 1. Run `lab plan --full` to download and verify manifests and list missing objects without changing the cluster.
 2. Run `lab install` or follow the manual steps. You can switch to guided installation partway through. To install individual components, run `lab install kwok`, `lab install stages`, `lab install nodes`, `lab install kueue` and `lab install deps` in order. Check `lab version` before resolving version conflicts.
 3. Use `lab inventory --system` for system objects, `--crds` for CRDs, `--lab` for prerequisites and tenant jobs, or `--json` for structured output. Source labels use manifests, queue labels and owner references. They cannot identify the operator. Run `lab status` for health and quotas or `lab inspect controller|config|crds|webhook|queues` with one subcommand.
-4. Select **CHECK** or run `lab check environment`. Complete each step before changing the cluster again. Use `lab check 1` and `lab hint 1` for the first exercise. Observation steps verify cluster state only.
+4. Select **CHECK** once per page. Use `lab hint 1` and `lab check 1` for diagnostics. Observation pages check current state only. Wait for `lab capture` to record transient states before continuing.
 5. If installation fails, read `lab logs` or `/var/log/kueue-labs/install.log`. Fix the cause and run `lab retry` to repeat the last guided installation. For manual steps, rerun the failed command.
 
 ## Build and test
