@@ -1,27 +1,27 @@
 ## Lab complete · 05
 
-Use the Job UID to follow ownership, Workload conditions to explain admission and the Pod to prove placement. In production monitor queue delay separately from startup delay.
+Hand over the UID, latest conditions, verified quota, node and final state.
 
-- ✓ suspended=true, WaitingForQuota, pod=-.
-- ✓ Same UID, reserved=True, admitted=True, USED=4.
-- ✓ The original Job owns a Running Pod on an A100 node.
-- ✓ Both Jobs completed. USED and RESERVED return to 0. All 64 simulated GPUs are free.
+- ✓ Two Jobs own one Workload each. Only pretraining has an active Pod.
+- ✓ The original request has no Pod. All eight cards are reserved.
+- ✓ The original four-card job is admitted and bound to A100.
+- ✓ Both Jobs completed and both GPU ledgers read zero.
 
-## On a real cluster
+KWOK runs no training. The last check requires a real node.
 
-Record the context, namespace, timestamp and Job UID. Replace the example names.
+**On-call checklist**
 
-- No Workload → `kubectl describe job train-a-02 -n tenant-a`. Check events, integration scope and queue labels.
-- No reservation → `kubectl describe workloads.kueue.x-k8s.io -n tenant-a`. Match owner UID, reason, message, queue and Flavor.
-- Reserved but waiting → inspect admission checks and topology.
-- Admitted without a Pod → inspect suspend, Job events, RBAC and ResourceQuota.
-- Pending → `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02`. Read PodScheduled, then image, mount and container errors if bound.
-- Complete → verify Finished and both CQ totals. Check other active Jobs before reporting leaked quota.
+- No Workload → queue-name, default route, integrations.
+- QuotaReserved=False → reason, Flavor, quota, namespace selector.
+- Reserved but not admitted → status.admissionChecks.
+- Admitted without Pods → Job suspension, events, controllers.
+- Unbound → PodScheduled and FailedScheduling.
+- Bound but not running → container state, logs and devices.
 
 ## Check your understanding
 
-- Why can a Job exist without a Pod?
-- How can you prove the same Job resumed?
+- How do you detect a replacement Job?
+- What if a Pod stays Pending after admission?
 
 [All labs](https://killercoda.com/kueue)
 

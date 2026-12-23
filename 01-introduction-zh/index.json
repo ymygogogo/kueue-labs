@@ -1,6 +1,6 @@
 {
   "title": "01. 安装与架构",
-  "description": "Job 是谁暂停的？用 20 分钟对照两次未指定队列的提交，追踪 Webhook、控制器和调度器。",
+  "description": "平台要接管训练任务。用约 25 分钟检查安装、试提交并证明默认入口会改变任务行为。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,44 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "找到真实控制器",
+        "title": "验收安装清单",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "验证 Webhook 会修改请求",
+        "title": "先试提交，再开放入口",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "查看控制器策略和权限",
+        "title": "未写队列标签，谁会被接管？",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "搭建最小准入路径",
+        "title": "验证接管后的自动恢复",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "没有默认队列时会怎样？",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "用明确指定的队列占满配额",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "同样不写标签，换到 A 队",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "追踪恢复过程",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
       }
     ],
     "finish": {

@@ -1,73 +1,79 @@
-## Reserve six cards
+## Expand temporarily and roll back
 
-Submit six. Read RESERVED, USED and FREE after admission.
+Change GPU quota only. Keep both jobs. Note the UID and wait for counters after each change.
 
-**Apply the change**
+### Change only the GPU limit
 
-```
-kubectl apply -f /opt/kueue-labs/resources/train-six.yaml
-```{{exec}}
+Read the original UID and proposed manifest. CPU and memory stay fixed as GPU rises from 8 to 16.
 
-**Read the request and its owner**
+`lab capture` · Wait for the named state and save local evidence tied to this queue and Job. Stop on timeout. No cluster writes.
 
 ```
-kubectl get jobs.batch -A --show-labels
-kubectl get workloads.kueue.x-k8s.io -A
-kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+cat /opt/kueue-labs/resources/team-a-expanded.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-expanded.yaml
+kubectl wait -n tenant-a --for=jsonpath='{.status.active}'=1 job/train-a-02 --timeout=90s
+lab capture expanded
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+kubectl get pods -n tenant-a -o wide
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
 ```{{exec}}
 
-**Inspect with kubectl**
+**Expected fields (abridged)**
+
+```text
+JOB          UID       SUSPEND
+train-a-02   <uid-2>   false
+train-six    <uid-1>   false
+```
+
+The same UID now has suspend=false. Both Pods have a NODE. Ten used leaves six. Kueue reconsidered the request without adding nodes.
+
+### Simulate pretraining exit
+
+Finish only train-six. Follow completion through quota release.
+
+`lab job complete` · JOB -n NAMESPACE checks ownership, running state, virtual node and resourceVersion before labeling existing simulated Pods action=complete. KWOK reports success.
 
 ```
-kubectl get clusterqueues.kueue.x-k8s.io -o json | jq -c '
-  .items[] | .metadata.name as $cq |
-  .status | {flavorsReservation,flavorsUsage} | to_entries[] |
-  .key as $ledger | .value[]? | .name as $flavor |
-  .resources[] | select(.name=="nvidia.com/gpu") |
-  [$cq,$flavor,$ledger,.total]'
+lab job complete train-six -n tenant-a
+kubectl wait -n tenant-a --for=condition=Complete job/train-six --timeout=90s
+lab capture released
+kubectl get workloads.kueue.x-k8s.io -n tenant-a
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
 ```{{exec}}
+
+Quota stays at 16. Reserved and used drop to four, leaving twelve.
+
+### Restore the normal budget
+
+Four fits the original cap. Reapply the initial manifest.
+
+```
+kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
+kubectl describe clusterqueue tenant-a-cq
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+```{{exec}}
+
+Confirm nominalQuota=8, total=4 and unchanged fine-tune UID.
+
+|Phase|Limit|Used|Free|
+|---|---:|---:|---:|
+|Initial|8|0|8|
+|Training|8|6|2|
+|Waiting|8|6|2|
+|Expanded|16|10|6|
+|Training done|16|4|12|
+|Restored|8|4|4|
 
 **Expected result**
 
-> RESERVED 6 · USED 6 · FREE 2.
+> The original fine-tune uses four of eight cards, leaving four.
 
-Reservation accounts for commitments. Usage accounts for admitted demand. They agree after this Job starts.
-
-Selected fields
-
-```text
-gpu-a100   nvidia.com/gpu
-Quota  Reserved  Used  Free
-8      6         6     2
-```
-
-Find GPU Total = 6 in both status lists. They overlap. Subtract reserved GPUs once to get 8 − 6 = 2.
-
-**Compare with lab · read only**
-
-`lab jobs` · For each tenant Job, GPU sums one Pod template’s container requests. STATE combines Job conditions, suspend, Workload reason and newest owned Pod phase. NODE reads spec.nodeName.
-
-`quota ← CQ status` 
-
-```
-lab quota
-lab jobs
-```{{exec}}
-
-**Verify**
-
-```
-lab check 3
-```{{exec}}
+Usage fits the reduced limit. This does not predict eviction behavior when shrinking below usage.
 
 **Troubleshooting**
 
-Locate train-six in `kubectl describe workloads.kueue.x-k8s.io -n tenant-a` and inspect resourceUsage.
-
----
-
-View full manifests (optional)
-
-**Job · tenant-a train-six**
-
-`cat /opt/kueue-labs/resources/train-six.yaml`{{exec}}
+If still waiting, inspect total demand, Flavor and pending reason.

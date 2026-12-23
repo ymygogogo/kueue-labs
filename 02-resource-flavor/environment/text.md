@@ -10,9 +10,9 @@ CRDs register APIs. RBAC grants the controller access. The Deployment runs the c
 
 **C · Verify** — Expect an available controller, a ready webhook and active queues where configured. If CHECK fails, inspect the endpoints with `lab inspect webhook` and retry after reconciliation.
 
-Manual setup uses `lab prerequisite` to create missing dependencies and report conflicts. Inspect node Ready and deployment AVAILABLE first. Then compare the manifest with `lab inventory` and check health with `lab status`. The webhook dry run does not persist a Job.
+Manual setup uses `lab prerequisite` to create missing dependencies and report conflicts. Inspect node Ready and deployment AVAILABLE first. Read lesson objects with `lab inventory --lab`. Use `lab inventory` for the complete list. The webhook dry run does not persist a Job.
 
-Run exercise blocks in order. Repeat only the reads during reconciliation. The last `lab check N` and CHECK poll the current state without doing the exercise. Use `lab explain quota` to review field sources.
+Click blocks in order. Wait for reconciliation before continuing. Stop on errors and repeat only the current query. Select **CHECK** at the end of each page. See `lab explain quota` for field sources.
 
 ```
 kubectl config current-context
@@ -58,7 +58,5 @@ lab check core
 ```
 kubectl get nodes
 kubectl get deploy -n kueue-system
-lab inventory
-lab status
-lab check environment
+lab inventory --lab
 ```{{exec}}

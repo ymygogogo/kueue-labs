@@ -1,6 +1,6 @@
 {
   "title": "00. Quick Start",
-  "description": "Why can Team B start a four-GPU Job while Team A waits for the same model? Test two independent queues in 10–15 minutes.",
+  "description": "Two teams need four A100s each. Why can B start ahead of A? Test isolation and automatic recovery in 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,39 +17,19 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Read the two budgets",
+        "title": "Can A use all 64 cards?",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Use all of A’s budget",
+        "title": "With 56 free, who starts first?",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Will a second Pod appear?",
+        "title": "Can A resume without resubmitting?",
         "text": "3/text.md",
         "verify": "3/verify.sh"
-      },
-      {
-        "title": "Change only the tenant",
-        "text": "4/text.md",
-        "verify": "4/verify.sh"
-      },
-      {
-        "title": "Finish the first run",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "Did the original Job resume?",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "Settle both queues",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
       }
     ],
     "finish": {

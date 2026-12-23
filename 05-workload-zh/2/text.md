@@ -1,58 +1,63 @@
-## 占满八卡额度
+## 独立排障：为什么没有 Pod？
 
-先让预训练持续运行，为研究员的小实验制造排队条件。
+**先独立尝试**
 
-**动手操作**
+只凭 tenant-a/train-a-02，给出三个证据：谁在等待、缺什么、调度器有没有收到 Pod。先在右侧终端自己查询。
+
+**提示** · 先找 Job 事件，再按 UID 查 Workload。最后核对队列。以下是参考排查路径。
+
+### 第一条证据：暂停
+
+检查 Job 是否在等待，是否已有调度对象。
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+kubectl describe job train-a-02 -n tenant-a
+kubectl get pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02
+kubectl get events -n tenant-a --sort-by=.metadata.creationTimestamp | tail -12
 ```{{exec}}
 
-**用 kubectl 观察**
+目标任务处于暂停状态，Pod 查询为空。没有 Events 也不能排除故障。
+
+### 第二条证据：谁拒绝了请求？
+
+用上一页 UID 在 describe 中核对 Owner References，再读条件。
 
 ```
-kubectl get jobs.batch -A --show-labels
-kubectl get workloads.kueue.x-k8s.io -A
-kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
-kubectl get clusterqueues.kueue.x-k8s.io -o json | jq -c '
-  .items[] | .metadata.name as $cq |
-  .status | {flavorsReservation,flavorsUsage} | to_entries[] |
-  .key as $ledger | .value[]? | .name as $flavor |
-  .resources[] | select(.name=="nvidia.com/gpu") |
-  [$cq,$flavor,$ledger,.total]'
+kubectl describe workloads.kueue.x-k8s.io -n tenant-a
+kubectl get workloads.kueue.x-k8s.io -n tenant-a -o json | jq '.items[] |
+  {owner:.metadata.ownerReferences[0].name,queue:.spec.queueName,
+   conditions:[.status.conditions[]? | {type,status,reason,message}]}'
 ```{{exec}}
+
+**预期字段示意（节选）**
+
+```text
+QuotaReserved  False  WaitingForQuota
+Admitted       False  NoReservation
+```
+
+找 QuotaReserved=False 和 WaitingForQuota。尚未出现 Admitted 时也要检查 admission 字段，不能把缺失解释为成功。
+
+### 第三条证据：预算
+
+沿 default 找到池，再核对微调请求和当前占用。
+
+```
+kubectl get localqueue default -n tenant-a -o yaml
+kubectl get jobs -n tenant-a -o json | jq '.items[] |
+  {name:.metadata.name,request:.spec.template.spec.containers[0].resources.requests}'
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
+```{{exec}}
+
+池名 tenant-a-cq。八卡已预留，剩余 0 小于请求 4。请先口述诊断再点 CHECK，本页仅验证故障现场。
 
 **预期结果**
 
-> USED 升至 8，FREE 降至 0。
+> 原任务没有 Pod，等待原因是八卡额度已占满。
 
-KWOK 让模拟 Pod 保持运行，直到你触发完成。
-
-**用 lab 对照 · 只读**
-
-`lab jobs` · GPU 汇总租户 Job 中单个 Pod 模板的容器请求。STATE 综合 Job 条件、suspend、Workload 原因和最新所属 Pod 的 phase。NODE 取 spec.nodeName。
-
-`quota ← CQ status` 
-
-```
-lab quota
-lab jobs
-```{{exec}}
-
-**验证**
-
-```
-lab check 2
-```{{exec}}
+尚未创建 Pod 时，重启调度器不会释放队列额度。
 
 **排查建议**
 
-执行 `kubectl describe job train-a-01 -n tenant-a`，检查事件和暂停状态。
-
----
-
-查看完整清单（可选）
-
-**Job · tenant-a train-a-01**
-
-`cat /opt/kueue-labs/resources/train-a-01.yaml`{{exec}}
+若已有 Pod，转查 PodScheduled、nodeName 和 FailedScheduling。

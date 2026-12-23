@@ -1,29 +1,81 @@
-## Follow a webhook request
+## Dry-run before onboarding
 
-Send an explicitly queued Job with suspend=false through a server dry run. Read the returned field and list Jobs.
+Separate admission-time mutations from later reconciliation.
 
-**Inspect with kubectl**
+### Trace the webhook backend
+
+Mutating hooks can change objects and validating hooks can reject them. Inspect rules, services and backend addresses.
 
 ```
-kubectl get endpointslices -n kueue-system
-sed '/namespace: tenant-a/d' /opt/kueue-labs/resources/train-a-01.yaml | sed 's/suspend: true/suspend: false/' | kubectl create --dry-run=server -n default -f - -o json | jq .spec.suspend
+kubectl get mutatingwebhookconfiguration kueue-mutating-webhook-configuration -o json |
+  jq '.webhooks[] | select(.rules[]?.resources[]?=="jobs") | {name,service:.clientConfig.service,rules}'
+kubectl get validatingwebhookconfigurations | grep kueue
+kubectl get svc,endpointslices -n kueue-system
+```{{exec}}
+
+Read operations and service.name for Jobs. Follow the Service to populated EndpointSlice addresses.
+
+### Two dry runs, identical input
+
+Remove the namespace and set suspend=false while retaining queue-name. Compare local and server results.
+
+```
+sed '/namespace: tenant-a/d;s/suspend: true/suspend: false/' /opt/kueue-labs/resources/train-a-01.yaml |
+  kubectl create -n default --dry-run=client -f - -o json | jq .spec.suspend
+sed '/namespace: tenant-a/d;s/suspend: true/suspend: false/' /opt/kueue-labs/resources/train-a-01.yaml |
+  kubectl create -n default --dry-run=server -f - -o json | jq .spec.suspend
 kubectl get jobs -n default
 ```{{exec}}
 
-**Expected result**
+**Expected fields (abridged)**
 
-> The API returns true. The dry run creates no Job.
+```text
+false
+true
+```
 
-Admission webhooks can change the request before storage. A ready endpoint alone cannot prove mutation works.
+Expect false then true. No train-a-01 is saved in default. This test needs no running container.
 
-The input explicitly changes suspend to false. The server returns true. The endpoint alone cannot prove mutation. A Job already submitted suspended would not prove it either.
+### Enroll only A
 
-**Verify**
+Give both teams namespaces but only A an eight-A100 pool and default queue. Create dependencies in order.
+
+```yaml
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: gpu-a100
+spec:
+  nodeLabels:
+    labs.kueue.dev/node-type: virtual-gpu
+    nvidia.com/gpu.product: NVIDIA-A100
+  nodeTaints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+```
 
 ```
-lab check 2
+kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
+kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
+kubectl apply -f /opt/kueue-labs/resources/gpu-a100.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
+kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
+kubectl wait -n tenant-a --for=condition=Active localqueue/default --timeout=60s
+kubectl get localqueues -A
+kubectl get clusterqueues
 ```{{exec}}
+
+Follow tenant-a/default → tenant-a-cq → gpu-a100. B has no LocalQueue and serves as a control.
+
+**Expected result**
+
+> The dry run returns suspend=true without saving the Job. Only A has default.
+
+The webhook mutates the API request. A nonpersisted Job does not trigger subsequent Workload reconciliation.
 
 **Troubleshooting**
 
-Check ready addresses with `kubectl get endpointslices -n kueue-system -o yaml`, then inspect webhook rules and selectors.
+Inspect service selectors, EndpointSlice readiness and certificate errors.
+
+**Optional shortcut** · `lab queues` lists both cluster and namespaced queues.

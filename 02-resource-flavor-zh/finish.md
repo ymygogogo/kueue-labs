@@ -1,20 +1,18 @@
 ## 实验完成 · 02
 
-先读 Workload 的原因。已准入就沿 PodScheduled 查到实际节点。下一章限制团队总用量。
+从 Workload 看获批型号，从 Pod 的 NODE 查实际落点。
 
-- ✓ 分配 gpu-a100，A100 用量升至 4，H100 保持 2。
-- ✓ 原因 NoMatchingFlavor，没有 Pod，总用量仍为 6。
-- ✓ 新任务在 A100 运行，总用量升至 8。
-- ✓ 已准入，Pod 却处于 Pending，原因 Insufficient nvidia.com/gpu。准入 17 卡，绑定 8 卡。
+- ✓ 两个 Flavor 共用一个入口，各有 16 卡额度。
+- ✓ A100 计 4 卡，H100 计 2 卡。
+- ✓ 旧任务删除，新任务准入。A100 已用 6，H100 已用 2。
+- ✓ A100 已准入 15，H100 已准入 2。已绑定请求共 8 卡，另 9 卡未绑定。
 
-## 生产环境怎么查
-
-用 `kubectl get resourceflavors.kueue.x-k8s.io -o yaml` 对照原始约束。准入后用 `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large` 查调度证据。
+单 Pod 不能跨节点拼卡。真实分布式训练需要框架支持，并重新设计每个副本的请求和通信。
 
 ## 思考题
 
-- V100 请求为什么没有 Pod？
-- 提高配额能让单机放下 9 卡吗？
+- 为什么增加队列配额无法解决单 Pod 九卡问题？
+- 哪一层可以看到分配的 Flavor？
 
 **[下一章 → 03 集群队列 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue-zh)**
 

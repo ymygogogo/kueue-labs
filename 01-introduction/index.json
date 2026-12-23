@@ -1,6 +1,6 @@
 {
   "title": "01. Architecture & Installation",
-  "description": "Who suspends a Job? Compare two unlabeled submissions in 20 minutes and trace the webhook, controller and scheduler.",
+  "description": "Onboard training jobs in about 25 minutes. Audit installation, dry-run admission and test default queue behavior.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,44 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Locate the real controllers",
+        "title": "Audit the installation",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Follow a webhook request",
+        "title": "Dry-run before onboarding",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Read the control policy",
+        "title": "Which unlabeled jobs are managed?",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Build a minimal path",
+        "title": "Verify automatic resumption",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "Submit outside the queue",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "Fill A’s queue",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "Repeat without a label in A",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "Watch controllers reconcile",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
       }
     ],
     "finish": {

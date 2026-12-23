@@ -1,37 +1,59 @@
-## 找到真实控制器
+## 验收安装清单
 
-将 Pod 的 NODE 列与节点名对照。两个控制器实际运行在哪台 Worker 上？
+安装命令结束后，平台是否具备管理 Job 的能力？分别从进程、API 和权限收集证据。
 
-**用 kubectl 观察**
+### 控制器在哪里？
+
+核对 Namespace、部署副本和 Pod 的 NODE。
 
 ```
-kubectl get nodes \
-  -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu,MODEL:.metadata.labels.nvidia\.com/gpu\.product'
-kubectl get pods -n kueue-system -o wide
+kubectl get ns kueue-system
+kubectl get deploy,pods -n kueue-system -o wide
 kubectl get pods -n kube-system -l app=kwok-controller -o wide
-kubectl get deploy kwok-controller -n kube-system -o wide
+kubectl logs -n kueue-system deploy/kueue-controller-manager --tail=10
 ```{{exec}}
+
+两个控制器都应 Ready，节点名不以 gpu- 开头。日志用于找协调错误，空日志不能证明健康。
+
+### API 能否识别资源？
+
+分别看 CRD 定义和服务端提供的资源。
+
+```
+kubectl get crd | grep kueue.x-k8s.io
+kubectl api-resources --api-group=kueue.x-k8s.io
+kubectl explain workload.spec.queueName
+```{{exec}}
+
+**预期字段示意（节选）**
+
+```text
+RESOURCE        NAMESPACED
+clusterqueues   false
+localqueues     true
+workloads       true
+```
+
+看 NAMESPACED 列。ClusterQueue、ResourceFlavor 属于集群，LocalQueue、Workload 属于 Namespace。queueName 在本实验指向本地入口。
+
+### 谁在协调，按什么策略？
+
+找 Deployment 使用的服务账号、RBAC 绑定和集成配置。
+
+```
+kubectl get deploy kueue-controller-manager -n kueue-system -o jsonpath='{.spec.template.spec.serviceAccountName}{"\n"}'
+kubectl get clusterrolebindings -o name | grep kueue
+kubectl get cm kueue-manager-config -n kueue-system -o json | jq -r '.data[]'
+```{{exec}}
+
+检查 integrations 中的 batch/job。绑定名只提供线索，若日志报 Forbidden，应检查具体 binding 的 subjects 与 roleRef。
 
 **预期结果**
 
-> 真实 Worker 承载两个控制器，另有 8 台模拟 GPU 节点。
+> 两种控制器都在真实 Worker，核心 API 可发现。
 
-Deployment 将控制器固定在真实节点。KWOK 更新虚拟 Pod 状态，容器镜像不会执行。
-
-**用 lab 对照 · 只读**
-
-`lab nodes` · 读取 Node 名称、型号、区域和机架标签。Ready 表示节点健康状态。
-
-```
-lab nodes
-```{{exec}}
-
-**验证**
-
-```
-lab check 1
-```{{exec}}
+Deployment 可用、API 已注册和 Webhook 可调用需要分别验证。
 
 **排查建议**
 
-先用 `kubectl describe deploy -n kueue-system kueue-controller-manager` 查 nodeSelector，再用 `kubectl describe pods -n kueue-system` 看事件。
+缺 API 时先查 CRD 的 Established。Pod 重启时查看 logs --previous。

@@ -1,20 +1,18 @@
 ## Lab complete · 02
 
-Start with the Workload reason. If admitted, follow PodScheduled to the node. Next, put a ceiling on team demand.
+Read the approved model on the Workload and the actual placement on the Pod.
 
-- ✓ gpu-a100 is assigned. A100 usage rises to 4, H100 stays at 2.
-- ✓ NoMatchingFlavor · no Pod · total usage stays at 6.
-- ✓ The replacement runs on A100. Total usage rises to 8.
-- ✓ Admitted=True · Pod Pending · Insufficient nvidia.com/gpu. 17 admitted, 8 bound.
+- ✓ One route serves two Flavors with 16 cards each.
+- ✓ Four A100s and two H100s are accounted.
+- ✓ Old job removed and replacement admitted. A100 usage is six and H100 usage two.
+- ✓ Admission counts 15 A100s and two H100s. Eight GPUs are bound and nine remain unbound.
 
-## On a real cluster
-
-Check `kubectl get resourceflavors.kueue.x-k8s.io -o yaml` against the original constraints. After admission, use `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large` for scheduler evidence.
+A single Pod cannot span nodes. Distributed training requires framework support, per-replica requests and communication.
 
 ## Check your understanding
 
-- Why does a V100 request produce no Pod?
-- Would a higher quota make nine cards fit on one node?
+- Why would more quota not fix the nine-card Pod?
+- Where is the assigned Flavor recorded?
 
 **[Next lab → 03 ClusterQueue](https://killercoda.com/kueue/scenario/03-cluster-queue)**
 

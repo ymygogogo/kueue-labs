@@ -1,20 +1,17 @@
 ## 实验完成 · 00
 
-节点有空闲卡，团队却可能没有可用配额。先查队列和 Workload，再查节点。下一章追踪是谁暂停了 Job。
+先确定额度属于哪个队列，再判断集群能否放下 Pod。
 
-- ✓ suspended=true，原因 WaitingForQuota，pod 显示横线。A 仍用 8/8。
-- ✓ A 的第二个任务仍为 Queued，B 的任务 Running，使用 4/8。
-- ✓ UID 没变，suspended=false，两个团队各用 4/8。
-- ✓ 三个任务全部完成，两队均为 0/8，集群空闲 64 卡。
+- ✓ A 已用 8，B 已用 0，集群还可分配 56 卡。
+- ✓ A 的新任务等待，B 启动。两池分别用 8、4 卡。
+- ✓ 三个 Job 完成，两队使用量归零，64 卡全部归还。
 
-## 生产环境怎么查
-
-执行 `kubectl get localqueues.kueue.x-k8s.io -A -o wide`，沿引用执行 `kubectl describe clusterqueue tenant-a-cq`。将 GPU Total 与实际节点的 Pod 请求对照，留意未接管的任务。
+真实 GPU 利用率需要设备遥测。这里的已用量表示已准入的资源请求，KWOK 不执行训练。
 
 ## 思考题
 
-- 什么证据能排除 Pod 选不到节点？
-- 为什么 B 后提交却先启动？加节点会提高 A 的配额吗？
+- 为什么 B 不用等 A？
+- 如何证明微调没有重建？
 
 **[下一章 → 01 安装与架构](https://killercoda.com/kueue/scenario/01-introduction-zh)**
 

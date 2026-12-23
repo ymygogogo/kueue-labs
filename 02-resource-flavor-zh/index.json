@@ -1,6 +1,6 @@
 {
   "title": "02. 资源类型 ResourceFlavor",
-  "description": "训练任务要求指定型号，平台怎样选卡？用 20 分钟区分型号不匹配与单机放不下两种故障。",
+  "description": "推理组需要 H100，训练组优先 A100。用约 25 分钟交付按型号分配额度的资源池，定位两类看似相同的等待。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,49 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "按型号盘点",
+        "title": "给两种型号各设 16 卡",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "定义 A100 类型",
+        "title": "谁决定任务使用哪种卡？",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "定义 H100 类型",
+        "title": "修正错误的 V100 请求",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "为两种卡分别分配额度",
+        "title": "九卡获批，为什么无法绑定？",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "指定型号运行",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "不指定型号会怎样？",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "请求不存在的型号",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "修正型号并重提",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
-      },
-      {
-        "title": "对照单机九卡请求",
-        "text": "9/text.md",
-        "verify": "9/verify.sh"
       }
     ],
     "finish": {

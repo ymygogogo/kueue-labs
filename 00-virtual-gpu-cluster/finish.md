@@ -1,20 +1,17 @@
 ## Lab complete · 00
 
-A free card can still be outside your budget. Check the queue and the Workload before investigating nodes. Next, find out who suspends a Job.
+Identify the queue that owns the budget before checking Pod placement.
 
-- ✓ suspended=true · WaitingForQuota · pod=- · A still uses 8/8.
-- ✓ A’s second Job stays Queued. B runs with 4/8.
-- ✓ Same UID · suspended=false · both teams use 4/8.
-- ✓ Three completed Jobs · both queues 0/8 · 64 GPUs free.
+- ✓ A uses eight and B uses zero. The cluster has 56 unrequested cards.
+- ✓ A waits while B starts. The pools use eight and four.
+- ✓ All three Jobs finish, both totals return to zero and all 64 cards are free.
 
-## On a real cluster
-
-Run `kubectl get localqueues.kueue.x-k8s.io -A -o wide`. Follow the CQ with `kubectl describe clusterqueue tenant-a-cq`. Compare its GPU totals with Pod requests on the actual node. The node inventory may include unmanaged Jobs.
+Real utilization requires device telemetry. Usage here counts admitted requests. KWOK runs no training.
 
 ## Check your understanding
 
-- What evidence rules out a node placement failure?
-- Why did B start first? Would a new node raise A’s quota?
+- Why could B start first?
+- How can you rule out recreation?
 
 **[Next lab → 01 Architecture & Installation](https://killercoda.com/kueue/scenario/01-introduction)**
 

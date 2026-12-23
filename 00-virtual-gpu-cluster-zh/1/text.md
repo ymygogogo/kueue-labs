@@ -1,63 +1,61 @@
-## 先分清集群余量和团队额度
+## 平台有 64 卡，A 队能用多少？
 
-A、B 共用节点。A 可以用掉 B 的空闲额度吗？先查入口，再数卡。
+两支团队共用节点。先确认各自的预算，再启动 A 的第一份训练。
 
-`-A` 跨命名空间查询，省略时只看当前命名空间。这里的 `default` 是 LocalQueue（LQ）的名称。沿 CLUSTERQUEUE 列找到集群级预算（CQ）。`-o wide` 增加显示列，不会把任务数换算成卡数。
+### 盘点平台容量
 
-**从命名空间找到队列入口**
-
-```
-kubectl get localqueues.kueue.x-k8s.io -A -o wide
-```{{exec}}
-
-**核对 GPU 预留和准入量**
+平台有多少台训练节点？按型号数行，再读每台的 allocatable。
 
 ```
-kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+kubectl get nodes -L nvidia.com/gpu.product
+kubectl get nodes -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
 ```{{exec}}
 
-**用 kubectl 观察**
+**预期字段示意（节选）**
+
+```text
+NODE            GPU
+gpu-a100-01     8
+gpu-h100-01     8
+<worker>        <none>
+```
+
+A100、H100 各 4 台，每台 8 卡。capacity 是节点总量，allocatable 是可分配上限，尚未扣除已绑定请求。两个真实节点没有 GPU 字段。
+
+### 找到两支团队的预算
+
+从 Namespace 中的入口找后端。比较两个池的型号、额度和共享组。
 
 ```
-kubectl get nodes \
-  -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu,MODEL:.metadata.labels.nvidia\.com/gpu\.product'
-kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
+kubectl get localqueues -A
+kubectl get clusterqueues
+kubectl get resourceflavors
+kubectl get clusterqueues -o json | jq ' .items[] | {pool:.metadata.name,cohort:.spec.cohortName,flavors:.spec.resourceGroups[0].flavors}'
 ```{{exec}}
+
+两个 default 指向不同的 ClusterQueue。每个 gpu-a100 的 nvidia.com/gpu 都是 8，cohort 为空。
+
+### 启动八卡预训练
+
+先让 train-a-01 占满 A 队。active=1 表示 Job 已有活动 Pod，继续核对节点绑定。
+
+```
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+kubectl wait -n tenant-a --for=jsonpath='{.status.active}'=1 job/train-a-01 --timeout=90s
+kubectl get workloads.kueue.x-k8s.io -n tenant-a
+kubectl get pods -n tenant-a -o wide
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
+```{{exec}}
+
+找 Admitted、Pod 的 NODE、gpu-a100 的 total=8。Pod 刚创建时可能还没有 NODE，重查 Pod 即可。
 
 **预期结果**
 
-> 共 64 卡，其中 A100 有 32 卡。两队各用 0/8。
+> A 已用 8，B 已用 0，集群还可分配 56 卡。
 
-应看到 `tenant-a/default → tenant-a-cq` 和 `tenant-b/default → tenant-b-cq`。在 describe 中沿 gpu-a100 → Resources → nvidia.com/gpu 读取 Nominal Quota 与两组 Total。最后一条查询列出带 Job 标签的 Pod，初始为空。
-
-输出节选
-
-```text
-NAMESPACE  NAME     CLUSTERQUEUE
-tenant-a   default  tenant-a-cq
-tenant-b   default  tenant-b-cq
-```
-
-**用 lab 对照 · 只读**
-
-`lab gpu` · 按虚拟节点统计。TOTAL 取 allocatable，REQUESTED 汇总已绑定且未结束的 Pod 普通容器 GPU 请求。FREE 是两者之差，无法衡量 GPU 实际利用率。
-
-`lab quota` · 按 CQ、Flavor 和 nvidia.com/gpu 名称对齐。QUOTA 取 nominalQuota，RESERVED 和 USED 分别取 status.flavorsReservation 和 flavorsUsage 中的 total。FREE = QUOTA − RESERVED，N/A 表示尚未报告。
-
-`lab queues` · 同时列出两级队列。用命名空间和名称定位入口，沿 spec.clusterQueue 找预算。计数列的单位是 Workload，卡数要查资源明细。
-
-```
-lab gpu
-lab quota
-lab queues
-```{{exec}}
-
-**验证**
-
-```
-lab check 1
-```{{exec}}
+两个队列没有 Cohort，各自最多并发申请 8 张 A100。
 
 **排查建议**
 
-检查两个队列的 Flavor 都为 gpu-a100，且各自有已激活的 default 入口。
+若任务未准入，检查 default 是否 Active 和 Job 的队列标签。

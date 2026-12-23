@@ -1,20 +1,17 @@
 ## Lab complete · 04
 
-Queue names have namespace scope. Control edits to membership labels with RBAC. Next, trace one Job by UID.
+A namespace and queue name identify the route. Both pool capacity and namespace eligibility matter.
 
-- ✓ Both default queues are active with distinct targets.
-- ✓ A → A100 · B → H100 · each uses 4/8.
-- ✓ Misconfigured · no Pod · B still uses 4/8.
-- ✓ The original Job runs on H100. B uses 5/8 and A stays at 4/8.
+- ✓ Both defaults are active and point to different pools.
+- ✓ A uses four A100s and B four H100s.
+- ✓ The original request resumes. B uses five H100s while A keeps four A100s.
 
-## On a real cluster
-
-Start with `kubectl describe localqueue default -n tenant-b`. Follow the CQ, check Active and compare its namespaceSelector to `kubectl get ns tenant-b --show-labels`. Restrict who can change these labels.
+Use RBAC to govern submissions, queue edits and namespace label changes. Audit privileged writes. Queue names alone cannot enforce access control.
 
 ## Check your understanding
 
-- What distinguishes two queues called default?
-- Which condition separates a label mismatch from insufficient quota?
+- When would two defaults share quota?
+- Why did repairing one label work?
 
 **[Next lab → 05 Job & Workload](https://killercoda.com/kueue/scenario/05-workload)**
 

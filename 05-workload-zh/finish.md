@@ -1,27 +1,27 @@
 ## 实验完成 · 05
 
-按 Job UID 追踪归属，用 Workload 条件解释准入，用 Pod 确认落点。生产中应分别监控排队时长和启动时长。
+交班记录应写明 UID、最近的条件、已核对的配额、节点和复验结果。
 
-- ✓ suspended 为 true，原因是 WaitingForQuota，pod 显示短横线。
-- ✓ UID 未变，reserved 和 admitted 均为 True，USED 为 4。
-- ✓ 原 Job 的 Pod 在 A100 节点上显示 Running。
-- ✓ 两个任务都已完成，USED 与 RESERVED 归零，64 张模拟卡全部空闲。
+- ✓ 两份 Job 各有一个 Workload，只有预训练有活动 Pod。
+- ✓ 原任务没有 Pod，等待原因是八卡额度已占满。
+- ✓ 原四卡任务准入，Pod 绑定到 A100。
+- ✓ 两个 Job 已完成，两份 GPU 统计均为 0。
 
-## 生产环境怎么查
+KWOK 不执行训练，以下最后一步需要真实节点。
 
-记录上下文、命名空间、时间和 Job UID。按实际环境替换示例名称。
+**值班速查**
 
-- 无 Workload → `kubectl describe job train-a-02 -n tenant-a`，查事件、接管范围和队列标签。
-- 未预留 → `kubectl describe workloads.kueue.x-k8s.io -n tenant-a`，匹配 owner UID，再查 reason、message、队列和型号。
-- 已预留未准入 → 查外部检查与拓扑要求。
-- 已准入无 Pod → 查 suspend、Job 事件、RBAC 和 ResourceQuota。
-- Pending → `kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02`，先读 PodScheduled。已绑定再查镜像、挂载和容器错误。
-- Complete → 核对 Finished 和两份 CQ Total。先排除其他活跃任务，再判断额度是否未释放。
+- 没有 Workload → 查 queue-name、默认入口、集成配置。
+- QuotaReserved=False → 查 reason、Flavor、配额和租户选择器。
+- 已预留未准入 → 查 status.admissionChecks。
+- 已准入无 Pod → 查 Job 的 suspend、事件、控制器。
+- Pod 未绑定 → 查 PodScheduled 和 FailedScheduling。
+- 已绑定未运行 → 查容器状态、日志和设备。
 
 ## 思考题
 
-- 为什么 Job 存在却没有 Pod？
-- 如何证明恢复的是原来的 Job？
+- 同名重建后如何识别旧任务？
+- 准入后仍 Pending 查什么？
 
 [返回课程目录](https://killercoda.com/kueue)
 

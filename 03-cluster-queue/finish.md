@@ -1,22 +1,17 @@
 ## Lab complete · 03
 
-Increasing quota changed admission without adding hardware. Next, control which teams can reach a queue.
+A single quota edit resumed the original job. Keep requests, reservations and the Job UID as evidence.
 
-- ✓ RESERVED 6 · USED 6 · FREE 2.
-- ✓ WaitingForQuota · USED 6 · FREE 2 · 58 GPUs available on nodes.
-- ✓ Both Running · USED 10 · FREE 6 · same UID.
-- ✓ QUOTA 8 · USED 4 · FREE 4.
+- ✓ Active route, eight A100s, zero reserved and used.
+- ✓ Pretraining holds six, fine-tuning waits and two remain.
+- ✓ The original fine-tune uses four of eight cards, leaving four.
 
-## On a real cluster
-
-Use `kubectl describe clusterqueue tenant-a-cq`. For each Flavor, resource and ledger, excess = max(0, Total − nominalQuota). The borrowed amount is included in Total. borrowingLimit caps borrowing and cannot identify a lender.
-
-**Hypothetical answer** · Before approval BR=4, BU=0. Afterwards both totals reach 12 and each includes four borrowed GPUs. FREE = −4 measures the gap to nominal quota. Never sum BR and BU.
+Audit reservations by Flavor. For a Cohort also inspect sharing and borrowing limits. Total already includes borrowed quota.
 
 ## Check your understanding
 
-- How much quota would be just enough for both Jobs?
-- Would raising only the CPU quota help?
+- What is the minimum GPU quota for both jobs?
+- Why would adding CPU alone fail?
 
 **[Next lab → 04 LocalQueue](https://killercoda.com/kueue/scenario/04-local-queue)**
 

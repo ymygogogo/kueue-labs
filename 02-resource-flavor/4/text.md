@@ -1,61 +1,64 @@
-## Give each model a budget
+## Nine approved, why no placement?
 
-List A100 first and H100 second. Give each 16 GPUs and connect the default queue.
+Ten A100 units remain. Can a single nine-card Pod span two machines?
 
-**Apply the change**
+### Check admission
 
-```
-kubectl apply -f /opt/kueue-labs/resources/team-a-dual.yaml
-kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
-```{{exec}}
-
-**Find the queue in this namespace**
+Check replica count and request, then inspect train-large conditions.
 
 ```
-kubectl get localqueues.kueue.x-k8s.io -A -o wide
+cat /opt/kueue-labs/resources/train-large.yaml
+kubectl apply -f /opt/kueue-labs/resources/train-large.yaml
+kubectl wait -n tenant-a --for=jsonpath='{.status.active}'=1 job/train-large --timeout=90s
+kubectl get workloads.kueue.x-k8s.io -n tenant-a -o json | jq '.items[] |
+  {owner:.metadata.ownerReferences[0].name,queue:.spec.queueName,
+   conditions:[.status.conditions[]? | {type,status,reason,message}]}'
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
 ```{{exec}}
 
-**Inspect with kubectl**
+Admitted=True and suspend=false. An active Pod may still be Pending.
+
+### Read scheduler events
+
+Filter Pods by Job name and read scheduler events.
 
 ```
-kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+kubectl get pods -n tenant-a -o wide
+kubectl describe pods -n tenant-a -l batch.kubernetes.io/job-name=train-large
+kubectl get events -n tenant-a --sort-by=.metadata.creationTimestamp | tail -12
 ```{{exec}}
+
+**Expected fields (abridged)**
+
+```text
+PodScheduled  False
+FailedScheduling
+  ... Insufficient nvidia.com/gpu ...
+```
+
+NODE is empty and PodScheduled=False. Look for Insufficient nvidia.com/gpu under FailedScheduling. Selectors can also exclude nodes.
+
+### Separate admissions from bindings
+
+Compare node limits with queue totals. Why do counts differ by nine?
+
+```
+kubectl get nodes -L nvidia.com/gpu.product
+kubectl get nodes -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
+```{{exec}}
+
+Four bound jobs request two each. Queue totals include nine more, giving 17. Unrequested node capacity is 64−8=56.
 
 **Expected result**
 
-> Two rows, each with QUOTA 16 and USED 0.
+> Admission counts 15 A100s and two H100s. Eight GPUs are bound and nine remain unbound.
 
-Each flavor has its own resource counters within this ClusterQueue.
-
-**Compare with lab · read only**
-
-`lab quota` · Per CQ and Flavor, match nvidia.com/gpu by name. QUOTA = nominalQuota. RESERVED and USED are totals from status.flavorsReservation and flavorsUsage. FREE = QUOTA − RESERVED. N/A means unreported.
-
-`lab queues` · Lists LocalQueues and ClusterQueues. Follow namespace/name → spec.clusterQueue. The counters count Workloads, not GPUs.
-
-```
-lab quota
-lab queues
-```{{exec}}
-
-**Verify**
-
-```
-lab check 4
-```{{exec}}
+Each node has eight. A single Pod must fit entirely on one node regardless of queue headroom.
 
 **Troubleshooting**
 
-Inspect Active on tenant-a-cq.
+If events lag inspect PodScheduled, reason, message and NODE.
 
----
-
-View full manifests (optional)
-
-**ClusterQueue ·  tenant-a-cq**
-
-`cat /opt/kueue-labs/resources/team-a-dual.yaml`{{exec}}
-
-**LocalQueue · tenant-a default**
-
-`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}
+**Optional shortcut** · `lab gpu` subtracts bound active Pod GPU requests from allocatable. It does not measure utilization.

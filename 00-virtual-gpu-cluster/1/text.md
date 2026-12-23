@@ -1,63 +1,61 @@
-## Read the two budgets
+## Can A use all 64 cards?
 
-A and B share nodes. Can A spend B’s idle budget? Find the two routes first, then count cards.
+Two teams share nodes. Identify their budgets before launching A’s first run.
 
-`-A` spans namespaces. Without it you see only the current namespace. `default` here names a LocalQueue (LQ). Read CLUSTERQUEUE to find its cluster-wide budget (CQ). `-o wide` adds columns, it cannot convert counts to cards.
+### Count the available models
 
-**Find the queue in this namespace**
-
-```
-kubectl get localqueues.kueue.x-k8s.io -A -o wide
-```{{exec}}
-
-**Compare the two GPU totals**
+Count training nodes by model. Read allocatable on each one.
 
 ```
-kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+kubectl get nodes -L nvidia.com/gpu.product
+kubectl get nodes -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
 ```{{exec}}
 
-**Inspect with kubectl**
+**Expected fields (abridged)**
+
+```text
+NODE            GPU
+gpu-a100-01     8
+gpu-h100-01     8
+<worker>        <none>
+```
+
+Four A100 and four H100 nodes advertise eight each. Capacity is the node total. Allocatable is the scheduling ceiling before subtracting bound requests. Both real nodes lack GPU entries.
+
+### Find both budgets
+
+Follow each namespaced entry to its pool. Compare model, limit and Cohort.
 
 ```
-kubectl get nodes \
-  -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu,MODEL:.metadata.labels.nvidia\.com/gpu\.product'
-kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
+kubectl get localqueues -A
+kubectl get clusterqueues
+kubectl get resourceflavors
+kubectl get clusterqueues -o json | jq ' .items[] | {pool:.metadata.name,cohort:.spec.cohortName,flavors:.spec.resourceGroups[0].flavors}'
 ```{{exec}}
+
+The two defaults target different ClusterQueues. Each gpu-a100 allows eight nvidia.com/gpu units. Cohort is empty.
+
+### Start eight-card pretraining
+
+Fill A with train-a-01. active=1 means an active Pod exists. Check binding separately.
+
+```
+kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+kubectl wait -n tenant-a --for=jsonpath='{.status.active}'=1 job/train-a-01 --timeout=90s
+kubectl get workloads.kueue.x-k8s.io -n tenant-a
+kubectl get pods -n tenant-a -o wide
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
+```{{exec}}
+
+Find admission, a Pod NODE and total=8 on gpu-a100. A new Pod may still lack a NODE. Repeat the Pod query.
 
 **Expected result**
 
-> 64 GPUs, 32 A100. Both queues use 0/8.
+> A uses eight and B uses zero. The cluster has 56 unrequested cards.
 
-Expect `tenant-a/default → tenant-a-cq` and `tenant-b/default → tenant-b-cq`. In describe, follow gpu-a100 → Resources → nvidia.com/gpu. Compare Nominal Quota with both status totals. The final query lists Pods carrying a Job label and starts empty.
-
-Selected fields
-
-```text
-NAMESPACE  NAME     CLUSTERQUEUE
-tenant-a   default  tenant-a-cq
-tenant-b   default  tenant-b-cq
-```
-
-**Compare with lab · read only**
-
-`lab gpu` · Per virtual node, TOTAL is allocatable. REQUESTED sums regular container GPU requests of bound, unfinished Pods. FREE subtracts those requests. This estimates room, not utilization.
-
-`lab quota` · Per CQ and Flavor, match nvidia.com/gpu by name. QUOTA = nominalQuota. RESERVED and USED are totals from status.flavorsReservation and flavorsUsage. FREE = QUOTA − RESERVED. N/A means unreported.
-
-`lab queues` · Lists LocalQueues and ClusterQueues. Follow namespace/name → spec.clusterQueue. The counters count Workloads, not GPUs.
-
-```
-lab gpu
-lab quota
-lab queues
-```{{exec}}
-
-**Verify**
-
-```
-lab check 1
-```{{exec}}
+No Cohort connects the pools. Each permits eight concurrent A100 requests.
 
 **Troubleshooting**
 
-Check that both queues use gpu-a100 and have an active default LocalQueue.
+Check that default is active and the Job is labeled.

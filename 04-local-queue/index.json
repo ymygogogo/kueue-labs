@@ -1,6 +1,6 @@
 {
   "title": "04. LocalQueue",
-  "description": "How do two teams use default and still land on different GPUs? Break one tenant label and repair it in 20 minutes.",
+  "description": "Both teams want a queue named default with independent backends. Deliver both routes and repair a tenant label incident in about 20 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,44 +17,19 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Create tenant identities",
+        "title": "Deliver two queues named default",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Connect A",
+        "title": "How can identical names yield different models?",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Reuse the name in B",
+        "title": "Repair a tenant label with spare quota",
         "text": "3/text.md",
         "verify": "3/verify.sh"
-      },
-      {
-        "title": "Compare equal requests",
-        "text": "4/text.md",
-        "verify": "4/verify.sh"
-      },
-      {
-        "title": "Break the membership label",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "Request one more GPU",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "Locate the mismatch",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "Repair B without resubmitting",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
       }
     ],
     "finish": {

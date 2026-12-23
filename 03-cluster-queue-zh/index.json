@@ -1,6 +1,6 @@
 {
   "title": "03. 集群队列 ClusterQueue",
-  "description": "不停止正在运行的任务，怎样让等待中的任务启动？用 20 分钟验证配额扩缩容。",
+  "description": "团队 A 需要八张 A100 的并发上限。训练高峰临时扩容，不能让研发重交任务。用约 25 分钟交付、诊断并回收额度。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,44 +17,19 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "建立八卡预算",
+        "title": "交付八卡 A100 资源池",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "接通提交入口",
+        "title": "四卡微调为什么没启动？",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "先申请六卡",
+        "title": "临时扩容，归还后恢复原额度",
         "text": "3/text.md",
         "verify": "3/verify.sh"
-      },
-      {
-        "title": "剩两卡，再申请四卡",
-        "text": "4/text.md",
-        "verify": "4/verify.sh"
-      },
-      {
-        "title": "确定是哪种资源不足",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "只将 GPU 配额调高到十六",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "归还六卡",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "恢复八卡预算",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
       }
     ],
     "finish": {

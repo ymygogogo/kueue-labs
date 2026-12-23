@@ -1,6 +1,6 @@
 {
   "title": "05. Job & Workload",
-  "description": "Follow a four-GPU experiment from submission to completion. Prove it kept its identity during the wait in 20 minutes.",
+  "description": "A ticket names only tenant-a and train-a-02. Trace submission through placement and collect reproducible evidence in about 25 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,54 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Check the starting budget",
+        "title": "Identify both requests",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Occupy eight cards",
+        "title": "Investigate the missing Pod",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Submit the experiment",
+        "title": "Trace recovery and placement",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "Match the owner UID",
+        "title": "Verify release before closing",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "Read the reservation decision",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "Finish pretraining",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "Verify admission",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "Inspect the resumed Job",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
-      },
-      {
-        "title": "Confirm placement",
-        "text": "9/text.md",
-        "verify": "9/verify.sh"
-      },
-      {
-        "title": "Reconcile both accounts",
-        "text": "10/text.md",
-        "verify": "10/verify.sh"
       }
     ],
     "finish": {

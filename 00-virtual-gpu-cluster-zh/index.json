@@ -1,6 +1,6 @@
 {
   "title": "00. 快速体验 Kueue",
-  "description": "同样申请 4 张 A100，为什么 B 队能跑，A 队却要等？用 10～15 分钟验证两支团队的配额隔离。",
+  "description": "同样申请四张 A100，为什么先提交的 A 队要等，B 队却能跑？用 20 分钟验证团队隔离和自动恢复。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,39 +17,19 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "先分清集群余量和团队额度",
+        "title": "平台有 64 卡，A 队能用多少？",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "A 队先用完 8 卡",
+        "title": "还有 56 卡，谁能先启动？",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "还剩 56 卡，为什么没有第二个 Pod？",
+        "title": "不用重提，任务能恢复吗？",
         "text": "3/text.md",
         "verify": "3/verify.sh"
-      },
-      {
-        "title": "同样申请 4 卡，换成 B 队",
-        "text": "4/text.md",
-        "verify": "4/verify.sh"
-      },
-      {
-        "title": "只结束 A 的第一个任务",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "原来排队的任务恢复了吗？",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "归还两队的额度",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
       }
     ],
     "finish": {

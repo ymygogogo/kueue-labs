@@ -1,20 +1,17 @@
 ## 实验完成 · 04
 
-队列名在命名空间内生效。生产中要用 RBAC 限制成员标签的修改权限。下一章按 UID 追踪单个任务。
+提交入口由 Namespace 和队列名共同定位。后端预算和租户匹配条件需要同时满足。
 
-- ✓ 两个 default 都处于激活状态，分别指向各自的集群队列。
-- ✓ A 落到 A100，B 落到 H100，两队各用 4/8。
-- ✓ 原因为 Misconfigured，没有对应 Pod，B 仍用 4/8。
-- ✓ 原任务在 H100 启动。B 占 5/8，A 仍占 4/8。
+- ✓ 两个 default 都 Active，各自指向不同的 ClusterQueue。
+- ✓ A 使用 4 张 A100，B 使用 4 张 H100。
+- ✓ B 的原任务恢复，H100 使用量为 5。A 仍使用 4 张 A100。
 
-## 生产环境怎么查
-
-先用 `kubectl describe localqueue default -n tenant-b` 找到 CQ，检查 Active，再把 namespaceSelector 与 `kubectl get ns tenant-b --show-labels` 比较。生产中限制修改这些标签的权限。
+生产中通过 RBAC 控制谁能提交 Job、修改入口和编辑 Namespace 标签。限制高权限变更并审计，不要依靠队列名实现访问控制。
 
 ## 思考题
 
-- 如何区分两个 default？
-- 看哪个条件可以区分标签错误与配额不足？
+- 两个同名入口何时共享额度？
+- 为什么只改标签就能恢复？
 
 **[下一章 → 05 追踪 Job 与 Workload](https://killercoda.com/kueue/scenario/05-workload-zh)**
 

@@ -1,93 +1,64 @@
-## Use all of A’s budget
+## With 56 free, who starts first?
 
-A starts pretraining. Will this consume the entire cluster or just A’s budget?
+Submit identical four-card jobs. Predict whether a single global FIFO applies.
 
-Read `train-a-01.yaml` before applying. The Job label `kueue.x-k8s.io/queue-name: default` selects this namespace’s LQ. The author sets `spec.suspend: true` to prevent early Pod creation. Kueue resumes the Job after admission.
+### Submit a four-card fine-tune
 
-`spec.template.metadata.labels` goes onto the Pod. `simulation=gpu-job` marks a simulated task. `action=hold` keeps it outside the completion rule even after it starts. The selector limits placement to virtual nodes. Tolerating the fake taint only removes that exclusion.
+Use tenant-a/default again. Read UID and suspension, then look for a Pod.
 
-```yaml
-requests: {cpu: "16", memory: 128Gi, nvidia.com/gpu: "8"}
-```
-
-**Apply the change**
+`lab remember` · JOB -n NAMESPACE saves metadata.uid locally. A replacement with the same name fails the comparison.
 
 ```
-kubectl apply -f /opt/kueue-labs/resources/train-a-01.yaml
+kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
+lab remember train-a-02 -n tenant-a
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+kubectl get pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02
 ```{{exec}}
 
-**Read the request and its owner**
+**Expected fields (abridged)**
+
+```text
+JOB           UID        SUSPEND
+train-a-01    <uid-1>    false
+train-a-02    <uid-2>    true
+```
+
+train-a-02 stays suspended with no Pod. The two Jobs have distinct UIDs even though the queue name matches.
+
+### Locate the blocker
+
+Find the second owner and read the QuotaReserved reason.
 
 ```
-kubectl get job train-a-01 -n tenant-a -o json |
-  jq '{suspend:.spec.suspend,requests:.spec.template.spec.containers[].resources.requests}'
-kubectl get workloads.kueue.x-k8s.io -A
-kubectl get pods -n tenant-a -o wide
+kubectl get workloads.kueue.x-k8s.io -n tenant-a -o json | jq '.items[] |
+  {owner:.metadata.ownerReferences[0].name,queue:.spec.queueName,
+   conditions:[.status.conditions[]? | {type,status,reason,message}]}'
+kubectl get events -n tenant-a --sort-by=.metadata.creationTimestamp | tail -12
 ```{{exec}}
 
-**Compare the two GPU totals**
+WaitingForQuota means the reservation failed. With no Pod, inspect admission before node events.
+
+### Change only the team
+
+Request four for B. Compare namespaces, Pods and queue counters.
 
 ```
-kubectl describe localqueue.kueue.x-k8s.io default -n tenant-a
-kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+kubectl apply -f /opt/kueue-labs/resources/train-b-01.yaml
+kubectl wait -n tenant-b --for=jsonpath='{.status.active}'=1 job/train-b-01 --timeout=90s
+kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
+kubectl get clusterqueues -o json | jq ' .items[] | [.metadata.name,.status.pendingWorkloads,.status.flavorsUsage]'
 ```{{exec}}
 
-**Inspect with kubectl**
-
-Find the actual node via the Pod’s Job label and read Allocated resources. If the Pod is still unbound, repeat this query after verification.
-
-```
-node=$(kubectl get pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-01 \
-  -o jsonpath='{.items[*].spec.nodeName}')
-if [[ -n $node ]]; then
-  kubectl describe node "$node" | sed -n '/Allocated resources:/,/Events:/p'
-fi
-```{{exec}}
+A has one pending request. B has none. B’s Pod draws on B’s own quota.
 
 **Expected result**
 
-> train-a-01 Running · A 8/8 · B 0/8 · 56 GPUs free.
+> A waits while B starts. The pools use eight and four.
 
-A Pod bound to one A100 node. The other three A100 nodes still offer 24 GPUs.
-
-Selected fields
-
-```text
-Admitted Workloads: 1
-gpu-a100 / nvidia.com/gpu
-  Nominal Quota: 8
-  Reservation Total: 8
-  Usage Total: 8
-```
-
-`Admitted Workloads = 1` counts one request. This Job needs one Pod × 8 GPUs. In both LQ and CQ find GPU Total = 8. The same eight cards appear in reservation and usage. Never add them. The actual NODE can vary. The last query reads Allocated resources from the bound node. Requests cannot tell you how busy the GPU is.
-
-**Compare with lab · read only**
-
-`lab jobs` · For each tenant Job, GPU sums one Pod template’s container requests. STATE combines Job conditions, suspend, Workload reason and newest owned Pod phase. NODE reads spec.nodeName.
-
-`quota ← CQ status` `gpu ← Node + Pod requests` 
-
-```
-lab jobs
-lab quota
-lab gpu
-```{{exec}}
-
-**Verify**
-
-```
-lab check 2
-```{{exec}}
+These jobs draw on independent quotas. The other 52 cluster cards cannot cover A’s shortage.
 
 **Troubleshooting**
 
-Check NODE in `kubectl get pods -n tenant-a -o wide`. If empty, read PodScheduled and events.
+Inspect both spec.clusterQueue values.
 
----
-
-View full manifests (optional)
-
-**Job · tenant-a train-a-01**
-
-`cat /opt/kueue-labs/resources/train-a-01.yaml`{{exec}}
+**Optional shortcut** · `lab trace train-a-02 -n tenant-a` links Job, Workload and the latest Pod by UID.

@@ -1,20 +1,18 @@
 ## Lab complete · 01
 
-Check the stored Job as well as the submitted YAML. Defaulting can change whether Kueue manages it. Next, explore GPU selection.
+Webhooks handle writes and controllers reconcile state. Test discovery, endpoints and a real submission separately.
 
-- ✓ The API returns true. The dry run creates no Job.
-- ✓ Pod Running · workload=- · queue=- · A uses zero.
-- ✓ The API adds queue-name=default. WaitingForQuota · suspended=true · no Pod.
-- ✓ Admitted=True · suspended=false · Pod Running · queue usage 4.
+- ✓ Both controllers run on the real worker and core APIs are discoverable.
+- ✓ The dry run returns suspend=true without saving the Job. Only A has default.
+- ✓ B runs without a Workload. A’s defaulted job waits.
+- ✓ A’s original defaulted job uses four cards while B continues running.
 
-## On a real cluster
-
-Inspect `kubectl get job -n tenant-a train-default -o yaml`, then `kubectl get cm -n kueue-system kueue-manager-config -o yaml`. Check namespace selection, integrations, queue defaulting and the unlabelled Job policy before including maintenance namespaces.
+Inspect discovery, webhook endpoints and certificates, controller logs, configuration and permissions, then Workload status.
 
 ## Check your understanding
 
-- How could an unlabeled Job consume quota?
-- Which controller creates Pods after admission?
+- Why does the dry run leave no Workload?
+- Why do the unlabeled jobs differ?
 
 **[Next lab → 02 ResourceFlavor](https://killercoda.com/kueue/scenario/02-resource-flavor)**
 

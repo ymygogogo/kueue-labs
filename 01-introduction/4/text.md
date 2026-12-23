@@ -1,76 +1,70 @@
-## Build a minimal path
+## Verify automatic resumption
 
-Create two namespaces but give only A a default LocalQueue. Route it to an eight-GPU A100 queue.
+Avoid duplicate submissions. Finish pretraining and reconstruct controller responsibilities.
 
-**Apply the change**
+### Inspect the incident
 
-```
-kubectl apply -f /opt/kueue-labs/resources/tenant-a.yaml
-kubectl apply -f /opt/kueue-labs/resources/tenant-b.yaml
-kubectl apply -f /opt/kueue-labs/resources/gpu-a100.yaml
-kubectl apply -f /opt/kueue-labs/resources/team-a-clusterqueue.yaml
-kubectl apply -f /opt/kueue-labs/resources/team-a-localqueue.yaml
-```{{exec}}
-
-**Find the queue in this namespace**
+Read the suspended identity and quota.
 
 ```
-kubectl get localqueues.kueue.x-k8s.io -A -o wide
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
 ```{{exec}}
 
-**Inspect with kubectl**
+Note train-default’s UID. Eight are reserved with one pending Workload.
+
+### Finish only the incumbent
+
+Wait for the original fine-tune to resume and inspect identity and conditions.
+
+`lab job complete` · JOB -n NAMESPACE checks ownership, running state, virtual node and resourceVersion before labeling existing simulated Pods action=complete. KWOK reports success.
 
 ```
-kubectl describe clusterqueue.kueue.x-k8s.io tenant-a-cq
+lab job complete train-a-01 -n tenant-a
+kubectl wait -n tenant-a --for=condition=Complete job/train-a-01 --timeout=90s
+kubectl wait -n tenant-a --for=jsonpath='{.status.active}'=1 job/train-default --timeout=90s
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+kubectl get workloads.kueue.x-k8s.io -n tenant-a -o json | jq '.items[] |
+  {owner:.metadata.ownerReferences[0].name,queue:.spec.queueName,
+   conditions:[.status.conditions[]? | {type,status,reason,message}]}'
 ```{{exec}}
+
+The same UID is active with Admitted=True and suspend=false.
+
+### Reconstruct the path
+
+Read events in time order, then check both teams and A’s usage.
+
+```
+kubectl get events -n tenant-a --sort-by=.metadata.creationTimestamp | tail -12
+kubectl get pods -A -l batch.kubernetes.io/job-name -o wide
+kubectl get clusterqueue tenant-a-cq -o json |
+  jq '.status | {pendingWorkloads,admittedWorkloads,flavorsReservation,flavorsUsage}'
+```{{exec}}
+
+**Expected fields (abridged)**
+
+```text
+SuccessfulCreate  job/train-default
+Scheduled         pod/train-default-<id>
+```
+
+Look for SuccessfulCreate and Scheduled. Events expire. Verify Pod NODE and queue total=4.
+
+```text
+API Server → Webhook → Job
+  → Kueue → Workload → Admission
+  → Job resumed → Pod → Scheduler
+  → KWOK
+```
 
 **Expected result**
 
-> Only tenant-a/default exists. Its ClusterQueue is active.
+> A’s original defaulted job uses four cards while B continues running.
 
-The namespace selector gates access to the ClusterQueue. B has no default entry point.
-
-**Compare with lab · read only**
-
-`lab queues` · Lists LocalQueues and ClusterQueues. Follow namespace/name → spec.clusterQueue. The counters count Workloads, not GPUs.
-
-`lab quota` · Per CQ and Flavor, match nvidia.com/gpu by name. QUOTA = nominalQuota. RESERVED and USED are totals from status.flavorsReservation and flavorsUsage. FREE = QUOTA − RESERVED. N/A means unreported.
-
-```
-lab queues
-lab quota
-```{{exec}}
-
-**Verify**
-
-```
-lab check 4
-```{{exec}}
+Kueue resumes the Job, the Job controller creates a Pod, the scheduler binds it and KWOK reports simulated status.
 
 **Troubleshooting**
 
-Inspect kubectl describe localqueue default -n tenant-a.
-
----
-
-View full manifests (optional)
-
-**Namespace ·  tenant-a**
-
-`cat /opt/kueue-labs/resources/tenant-a.yaml`{{exec}}
-
-**Namespace ·  tenant-b**
-
-`cat /opt/kueue-labs/resources/tenant-b.yaml`{{exec}}
-
-**ResourceFlavor ·  gpu-a100**
-
-`cat /opt/kueue-labs/resources/gpu-a100.yaml`{{exec}}
-
-**ClusterQueue ·  tenant-a-cq**
-
-`cat /opt/kueue-labs/resources/team-a-clusterqueue.yaml`{{exec}}
-
-**LocalQueue · tenant-a default**
-
-`cat /opt/kueue-labs/resources/team-a-localqueue.yaml`{{exec}}
+If admitted without Pods, inspect Job events, suspend and controller logs.

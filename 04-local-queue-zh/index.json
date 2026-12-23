@@ -1,6 +1,6 @@
 {
   "title": "04. 租户入口 LocalQueue",
-  "description": "两个团队都向 default 提交，为什么会落到不同型号？用 20 分钟复现并修复租户标签错误。",
+  "description": "两队都要求用 default 提交训练，后端各自管理。用约 20 分钟交付入口，再修复一次租户标签事故。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,44 +17,19 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "定义两个租户",
+        "title": "两个团队都要 default",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "创建 A 的入口",
+        "title": "同名入口如何分配不同型号？",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "B 也使用同名入口",
+        "title": "有额度却无法接入：修复租户标签",
         "text": "3/text.md",
         "verify": "3/verify.sh"
-      },
-      {
-        "title": "提交等量请求",
-        "text": "4/text.md",
-        "verify": "4/verify.sh"
-      },
-      {
-        "title": "模拟标签误改",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "有余量却无法提交新任务？",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "定位不匹配的字段",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "只修复标签，保留原任务",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
       }
     ],
     "finish": {

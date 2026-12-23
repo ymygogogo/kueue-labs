@@ -10,9 +10,9 @@ CRD 注册 API，RBAC 授予控制器权限，Deployment 运行控制器，Servi
 
 **C · 验证** — 预期控制器可用、Webhook 就绪，已配置的队列为 Active。若 CHECK 失败，运行 `lab inspect webhook` 检查后端，等待状态更新后重试。
 
-手动路径中的 `lab prerequisite` 只补齐缺失的依赖，冲突时显示差异。先用 kubectl 看节点 Ready 和控制器 AVAILABLE，再用 `lab inventory` 对照清单、`lab status` 查看健康状态。环境检查包含 Webhook 试提交，不保存 Job。
+手动路径中的 `lab prerequisite` 只补齐缺失的依赖，冲突时显示差异。先用 kubectl 看节点 Ready 和控制器 AVAILABLE，再用 `lab inventory --lab` 查看章节对象（全量清单用 `lab inventory`）。环境检查包含 Webhook 试提交，不保存 Job。
 
-练习中的命令按顺序点击。状态尚未同步时只重复查询。最后的 `lab check N` 和 CHECK 轮询验证当前步骤，不代替操作。用 `lab explain quota` 等命令回顾字段来源。
+每页按顺序点击命令块，等待状态稳定后再继续。命令报错先停下排查，只重试当前查询。页末点击 **CHECK**。工具字段来源可用 `lab explain quota` 查看。
 
 ```
 kubectl config current-context
@@ -94,7 +94,5 @@ lab check core
 ```
 kubectl get nodes
 kubectl get deploy -n kueue-system
-lab inventory
-lab status
-lab check environment
+lab inventory --lab
 ```{{exec}}

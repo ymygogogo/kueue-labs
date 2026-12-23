@@ -1,37 +1,59 @@
-## Locate the real controllers
+## Audit the installation
 
-Compare Pod NODE with Node names. Which worker actually runs both controllers?
+Can the platform manage Jobs after installation? Inspect processes, APIs and permissions.
 
-**Inspect with kubectl**
+### Where are the controllers?
+
+Inspect namespace, replicas and Pod NODE.
 
 ```
-kubectl get nodes \
-  -o custom-columns='NODE:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu,MODEL:.metadata.labels.nvidia\.com/gpu\.product'
-kubectl get pods -n kueue-system -o wide
+kubectl get ns kueue-system
+kubectl get deploy,pods -n kueue-system -o wide
 kubectl get pods -n kube-system -l app=kwok-controller -o wide
-kubectl get deploy kwok-controller -n kube-system -o wide
+kubectl logs -n kueue-system deploy/kueue-controller-manager --tail=10
 ```{{exec}}
+
+Both controllers should be Ready off the gpu- nodes. Check logs for reconciliation errors. Silence alone proves little.
+
+### Are the APIs registered?
+
+Compare CRD definitions with discovery.
+
+```
+kubectl get crd | grep kueue.x-k8s.io
+kubectl api-resources --api-group=kueue.x-k8s.io
+kubectl explain workload.spec.queueName
+```{{exec}}
+
+**Expected fields (abridged)**
+
+```text
+RESOURCE        NAMESPACED
+clusterqueues   false
+localqueues     true
+workloads       true
+```
+
+Read NAMESPACED. ClusterQueue and ResourceFlavor are cluster scoped. LocalQueue and Workload are namespaced. Here queueName references the local entry.
+
+### Who reconciles and under which policy?
+
+Identify the service account, RBAC bindings and integration config.
+
+```
+kubectl get deploy kueue-controller-manager -n kueue-system -o jsonpath='{.spec.template.spec.serviceAccountName}{"\n"}'
+kubectl get clusterrolebindings -o name | grep kueue
+kubectl get cm kueue-manager-config -n kueue-system -o json | jq -r '.data[]'
+```{{exec}}
+
+Look for batch/job under integrations. Binding names are clues. On Forbidden inspect subjects and roleRef on the actual binding.
 
 **Expected result**
 
-> The real worker hosts Kueue and KWOK. Eight nodes advertise simulated GPUs.
+> Both controllers run on the real worker and core APIs are discoverable.
 
-The Deployments pin controllers to real hardware. KWOK updates virtual Pod status without executing the image.
-
-**Compare with lab · read only**
-
-`lab nodes` · Reads Node names and product, zone and rack labels. Ready describes node health.
-
-```
-lab nodes
-```{{exec}}
-
-**Verify**
-
-```
-lab check 1
-```{{exec}}
+Deployment availability, API registration and webhook reachability require separate evidence.
 
 **Troubleshooting**
 
-Check nodeSelector and Pod events with `kubectl describe deploy -n kueue-system kueue-controller-manager` and `kubectl describe pods -n kueue-system`.
+For missing APIs inspect CRD Established. Use logs --previous on restart.

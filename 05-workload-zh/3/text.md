@@ -1,54 +1,63 @@
-## 提交四卡实验
+## 追踪原任务恢复和落点
 
-现在会立即出现 Pod 吗？把 Job UID 记录到本地，稍后对比。
+研发不允许重提。跟踪恢复前后的 UID、条件和节点。
 
-**动手操作**
+### 释放占用并跟踪恢复
 
-`lab remember` · 按名称和命名空间将 Job UID 写入实验目录。同名重建后 UID 改变，后续检查会失败。
+先记住四卡任务的 UID。只模拟八卡任务结束，等待四卡 Job 创建活动 Pod。
 
-```
-kubectl apply -f /opt/kueue-labs/resources/train-a-02.yaml
-lab remember train-a-02 -n tenant-a
-```{{exec}}
-
-**用 kubectl 观察**
+`lab job complete` · 输入 Job 名和命名空间。核对 UID、运行状态、虚拟节点和资源版本后修改现有模拟 Pod 的 action 标签，触发 KWOK 上报成功。
 
 ```
-kubectl get job train-a-02 -n tenant-a -o custom-columns=UID:.metadata.uid,SUSPEND:.spec.suspend
-kubectl describe workloads.kueue.x-k8s.io -n tenant-a
-kubectl get pods -n tenant-a -l batch.kubernetes.io/job-name=train-a-02 -o wide
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
+lab job complete train-a-01 -n tenant-a
+kubectl wait -n tenant-a --for=condition=Complete job/train-a-01 --timeout=90s
+kubectl wait -n tenant-a --for=jsonpath='{.status.active}'=1 job/train-a-02 --timeout=90s
+kubectl get jobs -n tenant-a -o custom-columns=JOB:.metadata.name,UID:.metadata.uid,SUSPEND:.spec.suspend
 ```{{exec}}
+
+train-a-01 Complete，train-a-02 的 UID 未变，suspend 从 true 变为 false。
+
+### 检查准入结果
+
+从 Workload 读 Flavor 和 resourceUsage，再检查恢复后的 Job 模板。
+
+```
+kubectl get workloads.kueue.x-k8s.io -n tenant-a -o json | jq '.items[] |
+  {job:.metadata.ownerReferences[0].name,cq:.status.admission.clusterQueue,
+   assignment:.status.admission.podSetAssignments[]?}'
+kubectl get job train-a-02 -n tenant-a -o json | jq .spec.template.spec.nodeSelector
+```{{exec}}
+
+gpu-a100 分配 4 卡，Job 的型号条件出现 NVIDIA-A100。选择条件只描述允许的节点。
+
+### 核对实际落点
+
+按 controller-uid 过滤 Pod，比较 nodeName 与节点型号。
+
+```
+kubectl get pods -n tenant-a -l "batch.kubernetes.io/controller-uid=$(kubectl get job train-a-02 -n tenant-a -o jsonpath='{.metadata.uid}')" -o wide
+kubectl get nodes -L nvidia.com/gpu.product
+kubectl get events -n tenant-a --sort-by=.metadata.creationTimestamp | tail -12
+```{{exec}}
+
+**预期字段示意（节选）**
+
+```text
+NAME                  STATUS   NODE
+train-a-02-<suffix>   Running  gpu-a100-<id>
+```
+
+NODE 应对应 A100，Pod 为 Running。真实运行环境还要确认容器 Ready 和应用日志。
 
 **预期结果**
 
-> suspended 为 true，原因是 WaitingForQuota，pod 显示短横线。
+> 原四卡任务准入，Pod 绑定到 A100。
 
-Job 暂停时不会创建新 Pod，调度器还没有收到请求。
-
-核对 Job 标签、Workload 队列名和 QuotaReserved 原因。暂停等待时，所属 Pod 列表应为空。
-
-**用 lab 对照 · 只读**
-
-`lab trace` · 输入 Job 名和 -n 命名空间。按 Job UID 关联 Workload 和最新所属 Pod，显示暂停、预留原因、准入、型号和节点。横线表示无值，末尾附队列汇总。多 Pod 作业需查看全部副本。
-
-```
-lab trace train-a-02 -n tenant-a
-```{{exec}}
-
-**验证**
-
-```
-lab check 3
-```{{exec}}
+预留、准入、恢复 Job、创建 Pod、绑定是不同环节。状态可能很快收敛。
 
 **排查建议**
 
-确认 train-a-01 仍占用八卡。
+已准入但未绑定时执行 kubectl describe pods -n tenant-a。
 
----
-
-查看完整清单（可选）
-
-**Job · tenant-a train-a-02**
-
-`cat /opt/kueue-labs/resources/train-a-02.yaml`{{exec}}
+**可选捷径** · `lab trace train-a-02 -n tenant-a` 根据 UID 汇总条件与最新 Pod，多副本需逐个检查。

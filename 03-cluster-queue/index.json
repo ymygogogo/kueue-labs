@@ -1,6 +1,6 @@
 {
   "title": "03. ClusterQueue",
-  "description": "Can you unblock a waiting Job without stopping the running one? Change one team budget in 20 minutes.",
+  "description": "Team A needs an eight-A100 concurrency limit. Handle a temporary training peak without resubmitting jobs. Deliver, diagnose and reclaim quota in about 25 minutes.",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,44 +17,19 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "Create an eight-GPU pool",
+        "title": "Deliver an eight-A100 pool",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "Connect the submission queue",
+        "title": "Why is fine-tuning stuck?",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "Reserve six cards",
+        "title": "Expand temporarily and roll back",
         "text": "3/text.md",
         "verify": "3/verify.sh"
-      },
-      {
-        "title": "Request four more",
-        "text": "4/text.md",
-        "verify": "4/verify.sh"
-      },
-      {
-        "title": "Identify the limiting resource",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "Raise the quota to sixteen",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "Return six cards",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "Restore the original budget",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
       }
     ],
     "finish": {

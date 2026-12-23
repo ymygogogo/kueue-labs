@@ -1,6 +1,6 @@
 {
   "title": "05. 追踪 Job 与 Workload",
-  "description": "用 20 分钟跟踪一个四卡实验从提交到结束的全过程，证明排队前后是同一个任务。",
+  "description": "值班工单只给出 tenant-a 和 train-a-02。用约 25 分钟从提交记录追到节点，交付一份能复查的诊断。",
   "backend": {
     "imageid": "kubernetes-kubeadm-2nodes"
   },
@@ -17,54 +17,24 @@
         "verify": "environment/verify.sh"
       },
       {
-        "title": "确认初始额度",
+        "title": "建立两份任务的身份记录",
         "text": "1/text.md",
         "verify": "1/verify.sh"
       },
       {
-        "title": "占满八卡额度",
+        "title": "独立排障：为什么没有 Pod？",
         "text": "2/text.md",
         "verify": "2/verify.sh"
       },
       {
-        "title": "提交四卡实验",
+        "title": "追踪原任务恢复和落点",
         "text": "3/text.md",
         "verify": "3/verify.sh"
       },
       {
-        "title": "核对归属关系",
+        "title": "关单前确认额度归还",
         "text": "4/text.md",
         "verify": "4/verify.sh"
-      },
-      {
-        "title": "查看预留失败原因",
-        "text": "5/text.md",
-        "verify": "5/verify.sh"
-      },
-      {
-        "title": "模拟预训练结束",
-        "text": "6/text.md",
-        "verify": "6/verify.sh"
-      },
-      {
-        "title": "验证四卡获准",
-        "text": "7/text.md",
-        "verify": "7/verify.sh"
-      },
-      {
-        "title": "检查恢复后的 Job",
-        "text": "8/text.md",
-        "verify": "8/verify.sh"
-      },
-      {
-        "title": "确认实际落点",
-        "text": "9/text.md",
-        "verify": "9/verify.sh"
-      },
-      {
-        "title": "核对两份用量",
-        "text": "10/text.md",
-        "verify": "10/verify.sh"
       }
     ],
     "finish": {
